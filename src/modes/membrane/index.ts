@@ -3,7 +3,7 @@ import type { EffectId, Frame, Vec2 } from '../../types';
 import type { Stage } from '../../render/stage';
 import { createParticleField } from '../../render/particles';
 import { MODE_ACCENT } from '../../render/palette';
-import { createBoundary, createTearWatch, polygonArea, spanOf } from './geometry';
+import { closestTips, createBoundary, createCloseWatch } from './geometry';
 import { createCloth } from './cloth';
 import { EFFECTS } from './effectList';
 import { EFFECTS_GLSL } from './effects';
@@ -105,15 +105,15 @@ export function createMembraneMode(
   let filmShown = 0;
   let current = startIdx;
   let switchT = 1;
-  const tearWatch = createTearWatch();
+  const closeWatch = createCloseWatch();
   let lastKind: 'none' | 'one' | 'two' = 'none';
   let shardsT = -1;
 
-  function tear() {
+  /** Close the film: it rushes toward `toward` (px; default its own center) and breaks into sparkles. */
+  function tear(toward?: { x: number; y: number }) {
     const p = cloth.positions();
     const pos = new Float32Array(p.length);
     pos.set(p);
-    // outward velocities from the film center
     let cx = 0;
     let cy = 0;
     for (let k = 0; k < p.length; k += 2) {
@@ -122,21 +122,21 @@ export function createMembraneMode(
     }
     cx /= p.length / 2;
     cy /= p.length / 2;
+    const tx = toward?.x ?? cx;
+    const ty = toward?.y ?? cy;
     const vel = new Float32Array(p.length);
     for (let k = 0; k < p.length; k += 2) {
-      const dx = p[k] - cx;
-      const dy = p[k + 1] - cy;
-      const l = Math.hypot(dx, dy) + 1;
-      vel[k] = (dx / l) * (180 + (k % 7) * 40);
-      vel[k + 1] = (dy / l) * (180 + (k % 5) * 40) - 60;
+      // rush toward the touch point, with a little sideways scatter so it sparkles
+      vel[k] = (tx - p[k]) * 3.2 + ((k * 7919) % 97 - 48) * 1.6;
+      vel[k + 1] = (ty - p[k + 1]) * 3.2 + ((k * 104729) % 89 - 44) * 1.6;
     }
     shards.setTargets(null);
     shards.place(pos, vel);
-    shards.setForces({ damping: 0.965, wind: { x: 0, y: 90 }, noise: 140, swirl: null, spring: 0 });
+    shards.setForces({ damping: 0.94, wind: { x: 0, y: 40 }, noise: 160, swirl: null, spring: 0 });
     shards.setOpacity(1);
     shardsT = 0;
     boundary.tear();
-    tearWatch.reset();
+    closeWatch.reset();
     filmShown = 0;
     cloth.reset();
     sfx.tear();
@@ -146,7 +146,7 @@ export function createMembraneMode(
     id: 'membrane',
     object3d: group,
     effect: () => EFFECTS[current],
-    tearNow: tear,
+    tearNow: () => tear(),
     filmPoints: () => (filmShown > 0.2 ? cloth.positions() : null),
     setPresence(p) {
       presence = p;
@@ -180,11 +180,15 @@ export function createMembraneMode(
         if (lastKind === 'none') cloth.reset();
         cloth.pin(px);
         filmShown += (1 - filmShown) * Math.min(1, dt / 140);
-        const span = b.kind === 'two' ? spanOf(frame.hands) : 0;
-        if (tearWatch.update(b.kind, polygonArea(b.pts), frame.t, span)) tear();
+        const closest = b.kind === 'two' && frame.hands.length >= 2 ? closestTips(frame.hands[0], frame.hands[1]) : 1;
+        if (closeWatch.update(b.kind, closest)) {
+          const [ha, hb] = frame.hands;
+          const touch = { x: ((ha.lm[8].x + hb.lm[8].x) / 2) * stage.width, y: ((ha.lm[8].y + hb.lm[8].y) / 2) * stage.height };
+          tear(touch);
+        }
       } else {
         filmShown += (0 - filmShown) * Math.min(1, dt / 160);
-        tearWatch.update('none', 0, frame.t, 0);
+        closeWatch.update('none', 1);
       }
       lastKind = b.kind;
       cloth.step(dt);

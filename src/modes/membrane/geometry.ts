@@ -8,8 +8,8 @@ export type BoundaryKind = 'none' | 'one' | 'two';
 const SPREAD = 1.3;
 /** Two hands merge when their closest fingertips are within this (screen heights). */
 const MERGE_DIST = 0.06;
-export const TEAR_SPAN = 7;
-export const TEAR_GROWTH = 3;
+/** After the film forms, the hands must part beyond this before a new touch closes it. */
+const REARM_DIST = 0.12;
 
 function spreadTips(h: Hand): Vec2[] {
   const s = handSize(h);
@@ -36,37 +36,33 @@ export function polygonArea(pts: Vec2[]): number {
   return Math.abs(s) / 2;
 }
 
-function closestTips(a: Hand, b: Hand): number {
+export function closestTips(a: Hand, b: Hand): number {
   let best = Infinity;
   for (const i of FINGERTIPS) for (const j of FINGERTIPS) best = Math.min(best, dist(a.lm[i], b.lm[j]));
   return best;
 }
 
-/** Torn when the hands are stretched too far apart or the film grows too fast. */
-export function isTorn(spanInHandSizes: number, areaGrowthPer100ms: number): boolean {
-  return spanInHandSizes > TEAR_SPAN || areaGrowthPer100ms > TEAR_GROWTH;
-}
-
 /**
- * Watches the film for tearing. Area growth is only compared within the same film kind:
- * the jump when a second hand joins (one → two) is not a stretch.
+ * The two-hand film never tears from stretching. It closes only when the fingertips of the
+ * two hands touch again after having moved apart (the gesture of pressing it shut).
  */
-export function createTearWatch() {
-  let hist: { t: number; a: number }[] = [];
-  let lastKind: BoundaryKind = 'none';
+export function createCloseWatch() {
+  let armed = false;
   return {
-    update(kind: BoundaryKind, area: number, t: number, span: number): boolean {
-      if (kind !== lastKind) hist = [];
-      lastKind = kind;
-      if (kind === 'none') return false;
-      hist.push({ t, a: area });
-      while (hist.length && t - hist[0].t > 100) hist.shift();
-      const growth = hist.length > 1 && hist[0].a > 1e-5 ? area / hist[0].a : 1;
-      return kind === 'two' && isTorn(span, growth);
+    update(kind: BoundaryKind, closest: number): boolean {
+      if (kind !== 'two') {
+        armed = false;
+        return false;
+      }
+      if (closest > REARM_DIST) armed = true;
+      if (armed && closest < MERGE_DIST) {
+        armed = false;
+        return true;
+      }
+      return false;
     },
     reset() {
-      hist = [];
-      lastKind = 'none';
+      armed = false;
     },
   };
 }

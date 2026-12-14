@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createHandSmoother } from '../src/input/oneEuro';
 import { createClapDetector } from '../src/gesture/actions';
 import { createQuality } from '../src/perf/quality';
-import { createTearWatch } from '../src/modes/membrane/geometry';
+import { createCloseWatch } from '../src/modes/membrane/geometry';
 import { createRecorder } from '../src/record/recorder';
 import { resumeCamera } from '../src/input/camera';
 import { poseHand } from '../src/input/handPose';
@@ -57,23 +57,12 @@ describe('F3 quality recovers at 60 Hz', () => {
   });
 });
 
-describe('F5 joining a second hand does not tear', () => {
-  it('area jump on one→two latch is not a tear', () => {
-    const w = createTearWatch();
-    expect(w.update('one', 0.004, 0, 0)).toBe(false);
-    expect(w.update('one', 0.004, 33, 0)).toBe(false);
-    expect(w.update('two', 0.03, 66, 2)).toBe(false);
-    expect(w.update('two', 0.031, 99, 2.1)).toBe(false);
-  });
-  it('still tears on a real fast stretch within two', () => {
-    const w = createTearWatch();
-    w.update('two', 0.01, 0, 2);
-    expect(w.update('two', 0.04, 66, 3)).toBe(true);
-  });
-  it('still tears on span', () => {
-    const w = createTearWatch();
-    w.update('two', 0.01, 0, 6);
-    expect(w.update('two', 0.011, 33, 7.4)).toBe(true);
+describe('F5 joining a second hand does not close the film', () => {
+  it('latching one→two with tips together is not a close', () => {
+    const w = createCloseWatch();
+    expect(w.update('one', 0.3)).toBe(false);
+    expect(w.update('two', 0.03)).toBe(false);
+    expect(w.update('two', 0.035)).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBoundary, isTorn, polygonArea } from '../src/modes/membrane/geometry';
+import { createBoundary, createCloseWatch, polygonArea } from '../src/modes/membrane/geometry';
 import { createCloth } from '../src/modes/membrane/cloth';
 import { EFFECTS } from '../src/modes/membrane/effectList';
 import { hand } from './helpers';
@@ -70,15 +70,27 @@ describe('boundary', () => {
   });
 });
 
-describe('isTorn', () => {
-  it('torn when span exceeds 7 hand sizes', () => {
-    expect(isTorn(7.5, 1)).toBe(true);
+describe('closeWatch', () => {
+  it('stretching far never closes', () => {
+    const w = createCloseWatch();
+    expect(w.update('two', 0.02)).toBe(false);
+    for (let i = 0; i < 30; i++) expect(w.update('two', 0.02 + i * 0.05)).toBe(false);
   });
-  it('not torn at 5 hand sizes', () => {
-    expect(isTorn(5, 1.2)).toBe(false);
+  it('touching again after separating closes', () => {
+    const w = createCloseWatch();
+    w.update('two', 0.03);
+    w.update('two', 0.3);
+    expect(w.update('two', 0.04)).toBe(true);
+    expect(w.update('two', 0.03)).toBe(false);
   });
-  it('torn when area triples within 100ms', () => {
-    expect(isTorn(3, 3.5)).toBe(true);
+  it('staying touched at latch time does not close', () => {
+    const w = createCloseWatch();
+    for (let i = 0; i < 20; i++) expect(w.update('two', 0.03)).toBe(false);
+  });
+  it('one-hand film never closes this way', () => {
+    const w = createCloseWatch();
+    w.update('one', 0.3);
+    expect(w.update('one', 0.01)).toBe(false);
   });
 });
 
