@@ -12,6 +12,7 @@ export type FakeScript =
   | 'wave'
   | 'burst'
   | 'record'
+  | 'showcase'
   | 'demo';
 
 const sway = (t: number, a: number, p: number) => Math.sin((t / 1000) * p) * a;
@@ -51,6 +52,28 @@ function scriptHands(script: string, t: number): Hand[] {
     case 'wave': {
       const x = 0.55 + Math.sin(t / 220) * 0.25;
       return [poseHand({ x, y: 0.55 }, 0.1, 'open', 'Right')];
+    }
+    case 'showcase': {
+      // A tour for preview videos: membrane (two hands) → dissolve (wave, burst) → galaxy (fist, burst).
+      const s = t / 1000;
+      const L = (x: number, y: number, pose: any, rot = 0) => poseHand({ x, y }, 0.085, pose, 'Left', rot);
+      const R = (x: number, y: number, pose: any, rot = 0) => poseHand({ x, y }, 0.085, pose, 'Right', rot);
+      if (s < 4.5) {
+        const k = Math.min(1, Math.max(0, (s - 0.5) / 2));
+        const gap = 0.36 + (1 - Math.pow(1 - k, 3)) * 0.3;
+        const wob = Math.sin(s * 3) * 0.02;
+        return [L(0.5 - gap / 2, 0.6 + wob, 'open', 1.15), R(0.5 + gap / 2, 0.6 - wob, 'open', -1.15)];
+      }
+      if (s < 5.6) return [R(0.4, 0.66, 'victory')];
+      if (s < 9) return [R(0.55 + Math.sin(s * 5) * 0.28, 0.6, 'open')];
+      if (s < 9.8) return [R(0.3, 0.66, 'fist')];
+      if (s < 12.5) return [R(0.3, 0.66, 'open')];
+      if (s < 13.4) return [R(0.4, 0.66, 'open')];
+      if (s < 14.5) return [L(0.45, 0.6, 'open', 0.6), R(0.55, 0.6, 'open', -0.6)];
+      if (s < 15.6) return [R(0.4, 0.66, 'ily')];
+      if (s < 19) return [R(0.4 + Math.sin(s * 0.8) * 0.05, 0.64, 'open', -0.1)];
+      if (s < 21.5) return [R(0.42, 0.64, 'fist')];
+      return [R(0.42, 0.64, 'open')];
     }
     case 'demo': {
       // A slow loop through the signs: open 0-2s, victory 2-3.5s, open, ily, open, pointing.
