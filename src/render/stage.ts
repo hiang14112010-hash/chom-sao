@@ -26,6 +26,10 @@ vec3 cam(vec2 s) { return texture2D(uCam, camUV(s)).rgb; }
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
+  /** Camera image only; drawn first. */
+  readonly bgScene = new THREE.Scene();
+  /** 3D scenes drawn between the camera image and the 2D layers (hands, glyphs). */
+  private passes: { scene: THREE.Scene; camera: THREE.Camera; visible: () => boolean }[] = [];
   readonly camera: THREE.OrthographicCamera;
   width = 1;
   height = 1;
@@ -49,7 +53,7 @@ export class Stage {
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.autoClear = true;
+    this.renderer.autoClear = false;
     this.camera = new THREE.OrthographicCamera(0, 1, 0, 1, -100, 100);
     const bgMat = new THREE.ShaderMaterial({
       uniforms: this.camUniforms,
@@ -66,7 +70,7 @@ export class Stage {
     this.bgMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat);
     this.bgMesh.frustumCulled = false;
     this.bgMesh.renderOrder = -1000;
-    this.scene.add(this.bgMesh);
+    this.bgScene.add(this.bgMesh);
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
@@ -131,10 +135,23 @@ export class Stage {
     this.scene.remove(l.object3d);
   }
 
+  addPass(scene: THREE.Scene, camera: THREE.Camera, visible: () => boolean = () => true) {
+    this.passes.push({ scene, camera, visible });
+  }
+
   render(frame: Frame, dt: number) {
     if (this.bgSource instanceof HTMLVideoElement && this.camUniforms.uCoverScale.value.x === 1)
       this.updateCover();
     for (const l of this.layers) l.update(frame, dt);
-    this.renderer.render(this.scene, this.camera);
+    const r = this.renderer;
+    r.clear();
+    r.render(this.bgScene, this.camera);
+    for (const p of this.passes) {
+      if (!p.visible()) continue;
+      r.clearDepth();
+      r.render(p.scene, p.camera);
+    }
+    r.clearDepth();
+    r.render(this.scene, this.camera);
   }
 }

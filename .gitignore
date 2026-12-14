@@ -7,3 +7,4 @@ playwright-report
 e2e/dbg/shot.png
 e2e/dbg/*.webm
 e2e/dbg/*.mp4
+e2e/dbg/*.png
