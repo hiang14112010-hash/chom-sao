@@ -2,9 +2,13 @@ import { Stage } from './render/stage';
 import { CameraError, cameraHelpText, startCamera } from './input/camera';
 import { createFakeBackground, createFakeTracker } from './input/fakeTracker';
 import type { Frame } from './types';
+import { createTracker } from './input/tracker';
+import { setAspect } from './handMath';
 
 const params = new URLSearchParams(location.search);
 const fake = params.get('fake');
+const debug = params.has('debug');
+const debugEl = document.getElementById('debug')!;
 
 const startEl = document.getElementById('start')!;
 const goBtn = document.getElementById('go') as HTMLButtonElement;
@@ -15,6 +19,7 @@ type Source = { next(t: number): Frame };
 
 async function boot() {
   goBtn.disabled = true;
+  goBtn.textContent = 'Đang tải…';
   const stage = new Stage(canvas);
   let source: Source;
   if (fake) {
@@ -29,17 +34,35 @@ async function boot() {
       helpEl.textContent = cameraHelpText(reason);
       helpEl.hidden = false;
       goBtn.disabled = false;
+      goBtn.textContent = 'Bắt đầu';
       return;
     }
     stage.setBackground(video, true);
-    source = { next: (t) => ({ t, hands: [] }) };
+    const u = stage.camUniforms;
+    const tracker = await createTracker(
+      video,
+      () => ({
+        scale: { x: u.uCoverScale.value.x, y: u.uCoverScale.value.y },
+        offset: { x: u.uCoverOffset.value.x, y: u.uCoverOffset.value.y },
+      }),
+      { segmentation: false },
+    );
+    source = { next: (t) => tracker.detect(t) };
   }
   startEl.hidden = true;
+  debugEl.hidden = !debug;
   let last = performance.now();
+  let fpsAvg = 60;
   const loop = (now: number) => {
     const dt = Math.min(50, now - last);
     last = now;
-    stage.render(source.next(now), dt);
+    setAspect(stage.width / stage.height);
+    const frame = source.next(now);
+    stage.render(frame, dt);
+    if (debug) {
+      fpsAvg += (1000 / Math.max(1, dt) - fpsAvg) * 0.05;
+      debugEl.textContent = `fps ${fpsAvg.toFixed(0)}\n` + frame.hands.map((h) => `${h.side} ${h.label} ${h.score.toFixed(2)}`).join('\n');
+    }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
