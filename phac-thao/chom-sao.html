@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390,initial-scale=1">
+<title>Bản đồ sao — phác thảo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@400;500;700&family=Be+Vietnam+Pro:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#0c1430;--gold:#d8b25a;--gold-hi:#f3d68c;--vellum:#efe6cf;--vermilion:#e2553c}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#7d7870;width:390px;height:844px;overflow:hidden;background:var(--ink)}
+  body{font-family:"Be Vietnam Pro",system-ui,sans-serif;color:var(--vellum);position:relative}
+  canvas{position:absolute;inset:0}
+  .ui{position:absolute;inset:0;pointer-events:none}
+  .plate{position:absolute;top:58px;left:22px;text-shadow:0 1px 10px rgba(5,9,24,.9)}
+  .plate .no{font-family:"Alegreya SC",serif;font-size:13px;letter-spacing:.18em;color:var(--gold)}
+  .plate h1{font-family:"Alegreya SC",serif;font-weight:500;font-size:38px;line-height:1;letter-spacing:.02em;color:var(--vellum);margin-top:4px}
+  .plate .lat{font-size:12px;font-weight:300;color:rgba(239,230,207,.72);margin-top:6px;letter-spacing:.02em}
+  .modes{position:absolute;top:64px;right:22px;display:flex;flex-direction:column;gap:12px;align-items:flex-end}
+  .mode{display:flex;align-items:center;gap:8px;font-family:"Alegreya SC",serif;font-size:13px;letter-spacing:.12em;color:rgba(239,230,207,.5)}
+  .mode svg{width:16px;height:16px}
+  .mode.on{color:var(--gold-hi)}
+  .hint{position:absolute;bottom:118px;left:0;right:0;text-align:center;font-size:13px;font-weight:300;color:rgba(239,230,207,.82);text-shadow:0 1px 8px rgba(5,9,24,.95)}
+  .hint b{font-weight:500;color:var(--gold-hi)}
+  .rec{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:10px 16px 10px 12px;border:1px solid rgba(216,178,90,.45);border-radius:999px;background:rgba(12,20,48,.55);font-size:13px;color:var(--vellum);white-space:nowrap}
+  .rec svg{width:18px;height:18px}
+  .ring-label{position:absolute;font-family:"Alegreya SC",serif;font-size:12px;letter-spacing:.16em;color:var(--gold-hi);text-shadow:0 1px 8px rgba(5,9,24,.95)}
+</style>
+</head>
+<body>
+<canvas id="c" width="780" height="1688" style="width:390px;height:844px"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');x.scale(2,2);
+let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+// fake camera: dim room
+const g=x.createLinearGradient(0,0,0,844);g.addColorStop(0,'#b9b4ab');g.addColorStop(1,'#7d7870');x.fillStyle=g;x.fillRect(0,0,390,844);
+x.fillStyle='rgba(255,255,255,.04)';for(let i=0;i<9;i++)x.fillRect(0,120+i*44,390,1);
+// person silhouette (soft)
+x.save();x.filter='blur(6px)';x.fillStyle='#8c8577';
+x.beginPath();x.ellipse(195,330,62,78,0,0,7);x.fill();
+x.fillStyle='#d9d4c9';x.beginPath();x.moveTo(70,844);x.bezierCurveTo(80,520,140,470,195,462);x.bezierCurveTo(250,470,310,520,320,844);x.fill();
+x.fillStyle='#2a2524';x.beginPath();x.ellipse(195,272,66,38,0,0,7);x.fill();
+x.restore();
+// night-ink grade
+
+// dissolve: right shoulder eroding into gold dust streaming right
+for(let i=0;i<2600;i++){const t=r();const sx=230+r()*90, sy=470+r()*220;const drift=Math.pow(r(),1.6);
+ const px=sx+drift*170+ (r()-.5)*12, py=sy-drift*230+(r()-.5)*30*drift;
+ const a=.25+.75*(1-drift);x.fillStyle=`rgba(${216+r()*39|0},${170+r()*60|0},${80+r()*60|0},${a})`;
+ const sz=r()<.06?1.8:0.9;x.fillRect(px,py,sz,sz);}
+// erased area hint
+x.save();x.filter='blur(12px)';x.fillStyle='#9a958c';x.beginPath();x.ellipse(300,560,52,96,.3,0,7);x.fill();x.restore();
+
+for(let i=0;i<1800;i++){const sx=250+r()*70,sy=480+r()*200;const d=Math.pow(r(),1.4);const px=sx+d*160,py=sy-d*230+(r()-.5)*28*d;x.shadowColor='rgba(255,170,40,.9)';x.shadowBlur=4;x.fillStyle=r()<.3?'rgba(255,255,240,'+(1-d*.6)+')':'rgba(255,196,70,'+(1-d*.5)+')';const z=r()<.1?2.2:1.2;x.fillRect(px,py,z,z);}x.shadowBlur=0;
+// vignette
+
+// hand constellation (✌️) at ~ (150,560)
+const P={w:[150,690],t:[108,640],ip:[126,610],ib:[134,600],i1:[128,560],i2:[124,530],it:[121,503],mb:[156,598],m1:[164,556],m2:[170,527],mt:[176,500],rb:[170,612],rt:[178,602],pb:[180,630],pt:[184,620]};
+x.strokeStyle='rgba(255,230,160,.95)';x.lineWidth=1.3;x.shadowColor='rgba(255,170,40,.8)';x.shadowBlur=6;
+[['w','t'],['w','ib'],['ib','i1'],['i1','i2'],['i2','it'],['w','mb'],['mb','m1'],['m1','m2'],['m2','mt'],['ib','mb'],['mb','rb'],['rb','rt'],['rb','pb'],['pb','pt'],['w','pb']].forEach(([a,b])=>{x.beginPath();x.moveTo(...P[a]);x.lineTo(...P[b]);x.stroke();});
+function star(px,py,R,glow){const gg=x.createRadialGradient(px,py,0,px,py,R*5);gg.addColorStop(0,'rgba(243,214,140,'+glow+')');gg.addColorStop(1,'rgba(243,214,140,0)');x.fillStyle=gg;x.beginPath();x.arc(px,py,R*5,0,7);x.fill();
+ x.shadowColor='rgba(255,160,30,1)';x.shadowBlur=10;x.fillStyle='#ffffff';x.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,rr=k%2?R*.4:R;x.lineTo(px+Math.cos(a)*rr,py+Math.sin(a)*rr);}x.fill();x.shadowBlur=0;}
+x.shadowBlur=0;Object.entries(P).forEach(([k,p])=>star(p[0],p[1],k.endsWith('t')?6:2.2,k.endsWith('t')?.9:.4));
+// astrolabe hold ring
+const cx=150,cy=590,R=112;x.shadowColor='rgba(255,170,40,.7)';x.shadowBlur=5;x.strokeStyle='rgba(255,226,150,.75)';x.lineWidth=1.1;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();x.beginPath();x.arc(cx,cy,R-7,0,7);x.stroke();
+for(let d=0;d<72;d++){const a=d/72*Math.PI*2-Math.PI/2,l=d%6?3:7;x.beginPath();x.moveTo(cx+Math.cos(a)*(R-7),cy+Math.sin(a)*(R-7));x.lineTo(cx+Math.cos(a)*(R-7-l),cy+Math.sin(a)*(R-7-l));x.stroke();}
+for(let k=0;k<12;k++){const a=k/12*Math.PI*2-Math.PI/2,on=k<8;const px=cx+Math.cos(a)*(R-3.5),py=cy+Math.sin(a)*(R-3.5);
+ if(on){star(px,py,2.6,.35);}else{x.fillStyle='rgba(216,178,90,.35)';x.beginPath();x.arc(px,py,1.6,0,7);x.fill();}}
+x.strokeStyle='#fff1c4';x.lineWidth=2.4;x.shadowBlur=10;x.beginPath();x.arc(cx,cy,R-3.5,-Math.PI/2,-Math.PI/2+Math.PI*2*8/12);x.stroke();
+// ambient stars (snow equivalent)
+for(let i=0;i<70;i++){const px=r()*390,py=r()*844;x.fillStyle='rgba(239,230,207,'+(.2+r()*.5)+')';x.fillRect(px,py,1,1);}
+</script>
+</body>
+</html>
