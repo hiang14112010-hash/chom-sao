@@ -102,7 +102,7 @@ function scriptHands(script: string, t: number): Hand[] {
       return [poseHand({ x, y: 0.55 }, 0.1, 'open', 'Right')];
     }
     case 'showcase': {
-      // A tour for preview videos: membrane (two hands) → solar → galaxy (fist, burst).
+      // tour for preview videos: membrane (two hands) → ✌️ solar (grab Earth, throw it) → 🤟 galaxy (fist, burst)
       const s = t / 1000;
       const L = (x: number, y: number, pose: any, rot = 0) => poseHand({ x, y }, 0.085, pose, 'Left', rot);
       const R = (x: number, y: number, pose: any, rot = 0) => poseHand({ x, y }, 0.085, pose, 'Right', rot);
@@ -112,15 +112,27 @@ function scriptHands(script: string, t: number): Hand[] {
         const wob = Math.sin(s * 3) * 0.02;
         return [L(0.5 - gap / 2, 0.6 + wob, 'open', 1.15), R(0.5 + gap / 2, 0.6 - wob, 'open', -1.15)];
       }
-      if (s < 5.6) return [R(0.4, 0.66, 'victory')];
-      if (s < 9) return [R(0.55 + Math.sin(s * 5) * 0.28, 0.6, 'open')];
-      if (s < 9.8) return [R(0.3, 0.66, 'fist')];
-      if (s < 12.5) return [R(0.3, 0.66, 'open')];
-      if (s < 13.4) return [R(0.4, 0.66, 'open')];
-      if (s < 14.5) return [L(0.45, 0.6, 'open', 0.6), R(0.55, 0.6, 'open', -0.6)];
-      if (s < 15.6) return [R(0.4, 0.66, 'ily')];
-      if (s < 19) return [R(0.4 + Math.sin(s * 0.8) * 0.05, 0.64, 'open', -0.1)];
-      if (s < 21.5) return [R(0.42, 0.64, 'fist')];
+      if (s < 5.6) return [R(0.4, 0.68, 'victory')];
+      const e = planetAt('earth');
+      if (s < 7.2) return [handAt({ x: e.x + 0.05, y: e.y + 0.04 }, 'open')];
+      if (!captured.showGrab || s < 7.25) {
+        captured.showGrab = planetAt('earth');
+        captured.showTo = planetAt('jupiter');
+      }
+      const g = captured.showGrab;
+      const to = captured.showTo!;
+      if (s < 9.4) {
+        const k = Math.min(1, Math.max(0, (s - 7.4) / 1.2));
+        return [handAt({ x: g.x + (0.5 - g.x) * k, y: g.y + (0.5 - g.y) * k }, 'pinch')];
+      }
+      if (s < 9.6) {
+        const k = (s - 9.4) / 0.2;
+        return [handAt({ x: 0.5 + (to.x - 0.5) * 1.4 * k, y: 0.5 + (to.y - 0.5) * 1.4 * k }, 'pinch')];
+      }
+      if (s < 11.4) return [handAt({ x: 0.5 + (to.x - 0.5) * 1.5, y: 0.5 + (to.y - 0.5) * 1.5 }, 'open')];
+      if (s < 12.6) return [R(0.4, 0.68, 'ily')];
+      if (s < 15.4) return [R(0.4 + Math.sin(s * 0.8) * 0.05, 0.64, 'open', -0.1)];
+      if (s < 17.6) return [R(0.42, 0.64, 'fist')];
       return [R(0.42, 0.64, 'open')];
     }
     case 'demo': {
