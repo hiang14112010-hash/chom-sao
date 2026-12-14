@@ -92,10 +92,11 @@ export function createParticleField(stage: Stage, capacity = 40000, seed = 7): P
       vec4 v = texture2D(textureVelocity, uv);
       vec4 tg = texture2D(tTarget, uv);
       vec2 acc = vec2(0.0);
-      float released = 1.0;
-      if (uUseRelease > 0.5) released = p.z;
-      float seek = tg.w * tg.z * (1.0 - released * uUseRelease);
       vec2 home = targetPos(tg);
+      // with a release map: free while the map says so, otherwise fly home (even if still visible)
+      float released = 1.0;
+      if (uUseRelease > 0.5) released = step(0.06 + p.w * 0.9, texture2D(tRelease, home / uScreen).r);
+      float seek = tg.w * tg.z * (1.0 - released * uUseRelease);
       acc += (home - p.xy) * uSpring * seek;
       float freeK = mix(1.0 - seek, released, uUseRelease);
       acc += uWind * freeK;

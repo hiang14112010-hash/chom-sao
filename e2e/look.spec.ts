@@ -32,3 +32,13 @@ test('two hands pull a holo membrane', async ({ page }) => {
   await shoot(page, 'fake=two-hands-spread&at=1300&fx=holo');
   await expect(page).toHaveScreenshot('membrane-two-hands.png');
 });
+
+test('wave blows the shoulder into dust', async ({ page }) => {
+  await shoot(page, 'fake=wave&at=900&mode=dissolve');
+  await expect(page).toHaveScreenshot('dissolve-wave.png');
+});
+
+test('fist burst dissolves the body from the shoulders up', async ({ page }) => {
+  await shoot(page, 'fake=burst&at=1500&mode=dissolve');
+  await expect(page).toHaveScreenshot('dissolve-burst.png');
+});

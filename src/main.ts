@@ -17,6 +17,7 @@ const helpEl = document.getElementById('help')!;
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 
 type Source = { next(t: number): Frame };
+let setMask: (on: boolean) => void = () => {};
 
 async function boot() {
   goBtn.disabled = true;
@@ -49,6 +50,7 @@ async function boot() {
       { segmentation: false },
     );
     source = { next: (t) => tracker.detect(t) };
+    setMask = (on) => void tracker.setSegmentation(on);
   }
   startEl.hidden = true;
   debugEl.hidden = !debug;
@@ -56,6 +58,7 @@ async function boot() {
   const app = createApp(stage, source, {
     initialMode: (params.get('mode') as ModeId) || 'membrane',
     initialEffect: (params.get('fx') as EffectId) || undefined,
+    onNeedsMask: (on) => setMask(on),
     freezeAt: at != null ? Number(at) : null,
     onFrame: debug
       ? (frame, fps) => {

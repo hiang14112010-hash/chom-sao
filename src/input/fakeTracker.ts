@@ -10,6 +10,7 @@ export type FakeScript =
   | 'two-hands-spread'
   | 'fist'
   | 'wave'
+  | 'burst'
   | 'demo';
 
 const sway = (t: number, a: number, p: number) => Math.sin((t / 1000) * p) * a;
@@ -36,6 +37,11 @@ function scriptHands(script: string, t: number): Hand[] {
         poseHand({ x: 0.5 + gap / 2, y: 0.6 - sway(t, 0.01, 2) }, 0.085, 'open', 'Right', -1.15),
       ];
     }
+    case 'burst': {
+      // fist for 0.5 s, then burst open and hold
+      const pose = t < 500 ? 'fist' : 'open';
+      return [poseHand({ x: 0.3, y: 0.66 }, 0.1, pose, 'Right', -0.1)];
+    }
     case 'wave': {
       const x = 0.55 + Math.sin(t / 220) * 0.25;
       return [poseHand({ x, y: 0.55 }, 0.1, 'open', 'Right')];
@@ -58,10 +64,11 @@ function fakeMask(w = 96, h = 171): PersonMask {
     for (let i = 0; i < w; i++) {
       const x = (i + 0.5) / w;
       const y = (j + 0.5) / h;
-      const head = ((x - 0.5) / 0.16) ** 2 + ((y - 0.38) / 0.1) ** 2 < 1;
-      const body = y > 0.55 && Math.abs(x - 0.5) < 0.12 + (y - 0.55) * 1.2;
-      const neck = y > 0.45 && y <= 0.56 && Math.abs(x - 0.5) < 0.07;
-      data[j * w + i] = head || body || neck ? 1 : 0;
+      const head = ((x - 0.5) / 0.155) ** 2 + ((y - 0.4) / 0.1) ** 2 < 1;
+      const hair = ((x - 0.5) / 0.165) ** 2 + ((y - 0.33) / 0.055) ** 2 < 1;
+      const body = y > 0.55 && Math.abs(x - 0.5) < 0.42 * Math.sqrt(Math.min(1, (y - 0.55) / 0.3));
+      const neck = false;
+      data[j * w + i] = head || hair || body || neck ? 1 : 0;
     }
   }
   return { width: w, height: h, data };
