@@ -91,13 +91,15 @@ export function createSolarMode(stage: Stage, sfx: SfxLike) {
     sfx.tear();
   }
 
-  const grabber = createGrabber();
+  let grabber = createGrabber();
   const flights = createFlights();
   const holds = new Map<PlanetId, Hold>();
   const returning = new Map<PlanetId, Return>();
   const lost = new Set<PlanetId>();
   const reappear = new Map<PlanetId, number>();
   let now = 0;
+  /** Grabbing only while Solar is the active mode (not while it fades out). */
+  let active = false;
   let debrisT = -1;
   let sunFlare = 0;
 
@@ -151,10 +153,16 @@ export function createSolarMode(stage: Stage, sfx: SfxLike) {
     },
     setPresence(p) {
       presence = p;
+      if (p >= 1) active = true;
       setFade(p);
       group.visible = p > 0.002;
     },
+    enter() {
+      active = true;
+    },
     exit() {
+      active = false;
+      grabber = createGrabber();
       // drop everything gently
       for (const h of holds.values()) startReturn(h.id);
       holds.clear();
@@ -173,10 +181,10 @@ export function createSolarMode(stage: Stage, sfx: SfxLike) {
         const s = solar.screenOf(p);
         if (!s.behind) bodies.push({ id: p.data.id, x: s.x, y: s.y, r: s.r });
       }
-      if (typeof window !== 'undefined') (window as any).__solarTargets = api.screenTargets();
+      if (typeof window !== 'undefined' && (window as any).__fakeInput) (window as any).__solarTargets = api.screenTargets();
 
       // hands
-      if (presence > 0.5) {
+      if (active && presence > 0.5) {
         for (const e of grabber.update(frame, { w: stage.width, h: stage.height }, bodies, now)) {
           if (e.type === 'grab') {
             returning.delete(e.id);
@@ -248,13 +256,13 @@ export function createSolarMode(stage: Stage, sfx: SfxLike) {
       // lost planets: hidden, then reappear on their orbit
       for (const id of flights.respawnDue(now)) {
         lost.delete(id);
+        const rp = solar.byId.get(id)!;
+        rp.node.uniforms.uStudio.value = 0; // back under the Sun's light
         reappear.set(id, now);
         sfx.chime();
       }
       for (const p of solar.planets) {
         const id = p.data.id;
-        const studio = p.node.uniforms.uStudio.value;
-        p.node.uniforms.uStudio.value = PALE.has(id) ? studio : studio;
         let alpha = lost.has(id) ? 0 : 1;
         const ra = reappear.get(id);
         if (ra !== undefined) {

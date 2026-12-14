@@ -3,7 +3,7 @@ import type { Frame, ModeId } from '../types';
 import type { Layer, Stage } from '../render/stage';
 import { STAR_GLSL } from '../render/palette';
 import { tex } from '../render/space';
-import { createFacePresence, faceAnchors } from './anchors';
+import { createFaceTrack } from './anchors';
 import { rng } from '../rng';
 
 const PREMULT = {
@@ -65,7 +65,7 @@ function miniPlanet(map: string, ringed = false) {
  */
 export function createFaceIcons(stage: Stage): Layer & { setMode(mode: ModeId, weights: Record<ModeId, number>): void } {
   const group = new THREE.Group();
-  const presence = createFacePresence();
+  const track = createFaceTrack();
   let weights: Record<ModeId, number> = { membrane: 1, solar: 0, galaxy: 0 };
   let t = 0;
 
@@ -170,14 +170,11 @@ export function createFaceIcons(stage: Stage): Layer & { setMode(mode: ModeId, w
     },
     update(frame: Frame, dt: number) {
       t += dt / 1000;
-      presence.update(!!frame.face, dt);
-      const pv = presence.value();
-      group.visible = pv > 0.003;
-      if (!frame.face || !group.visible) {
-        if (!group.visible) return;
-      }
-      const f = frame.face ? faceAnchors(frame.face) : null;
-      if (!f) return;
+      track.update(frame.face, dt);
+      const pv = track.presence();
+      const f = track.anchors();
+      group.visible = pv > 0.003 && !!f;
+      if (!f || !group.visible) return;
       const H = stage.height;
       const s = f.scale * H; // eye distance in px
       const roll = f.roll;

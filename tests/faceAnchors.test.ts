@@ -64,3 +64,27 @@ describe('facePresence', () => {
     expect(p.value()).toBeLessThan(1);
   });
 });
+
+import { createFaceTrack } from '../src/face/anchors';
+
+describe('faceTrack', () => {
+  it('keeps the last anchors while fading out after the face is lost (I1)', () => {
+    const tr = createFaceTrack();
+    for (let i = 0; i < 10; i++) tr.update(face(0.5, 0.4, 0.03), 33);
+    tr.update(null, 33);
+    expect(tr.anchors()).not.toBeNull();
+    expect(tr.presence()).toBeGreaterThan(0);
+    expect(tr.presence()).toBeLessThan(1);
+    for (let i = 0; i < 10; i++) tr.update(null, 33);
+    expect(tr.presence()).toBe(0);
+  });
+
+  it('smooths a sudden jump instead of snapping (I6)', () => {
+    const tr = createFaceTrack();
+    for (let i = 0; i < 10; i++) tr.update(face(0.5, 0.4, 0.03), 33);
+    tr.update(face(0.6, 0.4, 0.03), 16);
+    const x = tr.anchors()!.center.x;
+    expect(x).toBeGreaterThan(0.5);
+    expect(x).toBeLessThan(0.6);
+  });
+});

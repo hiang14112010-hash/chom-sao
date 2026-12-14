@@ -135,6 +135,12 @@ export class Stage {
     this.scene.remove(l.object3d);
   }
 
+  /** Compile every pass's shaders up front so the first switch into a mode doesn't stall. */
+  prewarm() {
+    for (const p of this.passes) this.renderer.compile(p.scene, p.camera);
+    this.renderer.compile(this.scene, this.camera);
+  }
+
   addPass(scene: THREE.Scene, camera: THREE.Camera, visible: () => boolean = () => true) {
     this.passes.push({ scene, camera, visible });
   }

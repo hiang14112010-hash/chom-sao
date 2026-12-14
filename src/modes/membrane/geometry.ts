@@ -80,6 +80,7 @@ export function spanOf(hands: Hand[]): number {
 export function createBoundary() {
   let latched = false;
   let torn = false;
+  let apartSinceTear = false;
   return {
     update(hands: Hand[]): { kind: BoundaryKind; pts: Vec2[] } {
       if (hands.length === 0) {
@@ -89,12 +90,14 @@ export function createBoundary() {
       }
       if (hands.length >= 2) {
         const [a, b] = hands;
-        const close = closestTips(a, b) < MERGE_DIST;
-        if (close) {
+        const closest = closestTips(a, b);
+        if (torn) {
+          // a closed film only re-forms after the hands part and touch again
+          if (closest > REARM_DIST) apartSinceTear = true;
+          if (!(apartSinceTear && closest < MERGE_DIST)) return { kind: 'none', pts: [] };
           torn = false;
-          latched = true;
         }
-        if (torn) return { kind: 'none', pts: [] };
+        if (closest < MERGE_DIST) latched = true;
         if (latched) {
           const pts = [...FINGERTIPS.map((i) => a.lm[i]), ...FINGERTIPS.map((i) => b.lm[i])];
           return { kind: 'two', pts: orderLoop(pts) };
@@ -110,6 +113,7 @@ export function createBoundary() {
     tear() {
       torn = true;
       latched = false;
+      apartSinceTear = false;
     },
     isTorn: () => torn,
   };

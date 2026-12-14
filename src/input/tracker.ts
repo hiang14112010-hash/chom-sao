@@ -37,7 +37,8 @@ export async function createTracker(
     });
   const faceLm = await makeFace('GPU').catch(() => makeFace('CPU')).catch(() => null);
   let face: FaceFrame | null = null;
-  let n = 0;
+  let faceDue = false;
+  let lastFaceVideoTime = -1;
   const smoother = createHandSmoother();
   let last: Frame = { t: 0, hands: [] };
   let lastDetect = -Infinity;
@@ -46,19 +47,25 @@ export async function createTracker(
   return {
     /** Returns the latest frame; runs detection at most every DETECT_INTERVAL_MS. */
     detect(t: number): Frame {
-      if (t - lastDetect < DETECT_INTERVAL_MS || video.readyState < 2) return { ...last, t, fresh: false };
+      if (t - lastDetect < DETECT_INTERVAL_MS || video.readyState < 2) {
+        // run the face model on the render ticks between hand detections, never in the same tick
+        if (faceLm && faceDue && video.readyState >= 2 && video.currentTime !== lastFaceVideoTime) {
+          faceDue = false;
+          lastFaceVideoTime = video.currentTime;
+          const fr = faceLm.detectForVideo(video, t);
+          const pts = fr.faceLandmarks?.[0];
+          face = pts ? { lm: pts.map((p) => videoToScreen(p, true, getCover())) } : null;
+          last = { ...last, face };
+        }
+        return { ...last, t, fresh: false };
+      }
       if (video.currentTime === lastVideoTime) return { ...last, t, fresh: false };
       lastVideoTime = video.currentTime;
       lastDetect = t;
       const cover = getCover();
       const r = recognizer.recognizeForVideo(video, t);
       const hands = smoother.smooth(mapGestureResult(r as any, true, cover), t);
-      n++;
-      if (faceLm && n % 2 === 0) {
-        const fr = faceLm.detectForVideo(video, t);
-        const pts = fr.faceLandmarks?.[0];
-        face = pts ? { lm: pts.map((p) => videoToScreen(p, true, cover)) } : null;
-      }
+      faceDue = true; // the face model runs once on a tick between this and the next hand detection
       last = { t, hands, face, fresh: true };
       return last;
     },

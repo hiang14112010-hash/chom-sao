@@ -47,3 +47,12 @@ test('solar renders before textures load', async ({ page }) => {
   });
   expect(sum).toBeGreaterThan(0);
 });
+
+test('a respawned planet is lit by the Sun again (I2)', async ({ page }) => {
+  await shoot(page, 'fake=solar-throw&mode=solar&at=5200');
+  const studio = await page.evaluate(() => {
+    const s = (window as any).__app.modes.solar.scene;
+    return s.planets.map((p: any) => p.node.uniforms.uStudio.value);
+  });
+  for (const v of studio) expect(v).toBeLessThan(0.02);
+});

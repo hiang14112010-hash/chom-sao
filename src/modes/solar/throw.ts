@@ -7,6 +7,8 @@ const SHRINK_MS = 600;
 const SHRINK_TO = 0.35;
 const SUN_PULL = 1.2e6; // px³/s²
 const MAX_PULL = 2500; // px/s²
+/** No collisions right after release: a big held planet would otherwise overlap the system at once. */
+export const LAUNCH_GRACE_MS = 140;
 
 export type FlightEvent =
   | { type: 'hit'; id: PlanetId; other: PlanetId; at: Vec2 }
@@ -52,12 +54,13 @@ export function createFlights() {
         const ease = 1 - Math.pow(1 - k, 2);
         f.r = f.r0 * (1 - (1 - SHRINK_TO) * ease);
 
-        if (Math.hypot(f.x - sun.x, f.y - sun.y) < sun.r + f.r * 0.6) {
+        const armed = now - f.start >= LAUNCH_GRACE_MS;
+        if (armed && Math.hypot(f.x - sun.x, f.y - sun.y) < sun.r + f.r * 0.6) {
           out.push({ type: 'sun', id: f.id, at: { x: f.x, y: f.y } });
           lose(f.id, now);
           continue;
         }
-        const hit = bodies.find((b) => b.id !== f.id && Math.hypot(b.x - f.x, b.y - f.y) < b.r + f.r);
+        const hit = armed && bodies.find((b) => b.id !== f.id && Math.hypot(b.x - f.x, b.y - f.y) < b.r + f.r);
         if (hit) {
           out.push({ type: 'hit', id: f.id, other: hit.id, at: { x: (f.x + hit.x) / 2, y: (f.y + hit.y) / 2 } });
           lose(f.id, now);

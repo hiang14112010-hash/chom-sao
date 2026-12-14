@@ -11,7 +11,7 @@ import { createHoldSign } from '../gesture/holdSign';
 import { createMembraneMode } from '../modes/membrane';
 import { createGalaxyMode } from '../modes/galaxy';
 import { createSolarMode } from '../modes/solar';
-import { createBackdrop } from '../render/space';
+import { createBackdrop, setTextureUploader } from '../render/space';
 import { createWarp, SPACE_DIM, transitionCurves } from '../render/warp';
 import { createFaceIcons } from '../face/icons';
 import { silentSfx, type ModeEvents, type ModeLayer, type SfxLike } from '../modes/mode';
@@ -68,6 +68,9 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
   stage.addLayer(warp);
   const faceIcons = createFaceIcons(stage);
   stage.addLayer(faceIcons);
+
+  setTextureUploader((t) => stage.renderer.initTexture(t));
+  stage.prewarm();
 
   const tint = MODE_HALO[machine.state().mode].clone();
   let lastMode = machine.state().mode;

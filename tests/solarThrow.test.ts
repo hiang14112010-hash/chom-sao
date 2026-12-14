@@ -50,3 +50,17 @@ describe('flights', () => {
     expect(f.active()[0].r).toBeGreaterThan(60 * 0.35 - 1e-6);
   });
 });
+
+describe('launch grace (I3)', () => {
+  it('a big held planet released over the system does not explode at the hand', () => {
+    const f = createFlights();
+    f.launch('earth', { x: 200, y: 400 }, { x: 0, y: -1500 }, 117, 0);
+    const evs: any[] = [];
+    let t = 0;
+    while (t < 120) {
+      t += 16;
+      evs.push(...f.step(16, [{ id: 'mars', x: 250, y: 420, r: 10 }], { x: 195, y: 900, r: 30 }, { w: 390, h: 844 }, t));
+    }
+    expect(evs.filter((e) => e.type === 'hit')).toEqual([]);
+  });
+});

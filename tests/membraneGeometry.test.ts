@@ -65,7 +65,7 @@ describe('boundary', () => {
     const b = createBoundary();
     b.update(pair(0.42));
     b.tear();
-    expect(b.update(pair(0.8)).kind).toBe('none');
+    expect(b.update(pair(1.3)).kind).toBe('none');
     expect(b.update(pair(0.42)).kind).toBe('two');
   });
 });
@@ -140,5 +140,16 @@ describe('cloth', () => {
 describe('effects', () => {
   it('EFFECTS order matches spec', () => {
     expect(EFFECTS).toEqual(['holo', 'bw-film', 'thermal', 'xray', 'matrix', 'pixel8', 'glitch', 'halftone', 'nightvision', 'kaleido']);
+  });
+});
+
+describe('boundary after a touch-close (I4)', () => {
+  it('stays closed until the hands part and touch again', () => {
+    const b = createBoundary();
+    expect(b.update(pair(0.42)).kind).toBe('two');
+    b.tear();
+    expect(b.update(pair(0.42)).kind).toBe('none'); // still touching right after the close
+    expect(b.update(pair(1.3)).kind).toBe('none'); // pulled apart: no new film
+    expect(b.update(pair(0.42)).kind).toBe('two'); // touch again: new film
   });
 });

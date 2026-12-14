@@ -6,12 +6,18 @@ const manager = new THREE.LoadingManager(() => {
 });
 const loader = new THREE.TextureLoader(manager);
 const cache = new Map<string, THREE.Texture>();
+let onTexLoaded: ((t: THREE.Texture) => void) | null = null;
+/** Upload each map to the GPU as soon as it loads, not on the first frame it is drawn. */
+export function setTextureUploader(fn: (t: THREE.Texture) => void) {
+  onTexLoaded = fn;
+  for (const t of cache.values()) if ((t.image as any)?.width) fn(t);
+}
 
 /** Load a texture from public/textures, cached. Colour maps are used as raw sRGB values. */
 export function tex(name: string): THREE.Texture {
   let t = cache.get(name);
   if (!t) {
-    t = loader.load(`${BASE}textures/${name}`);
+    t = loader.load(`${BASE}textures/${name}`, (loaded) => onTexLoaded?.(loaded));
     t.colorSpace = THREE.NoColorSpace;
     t.anisotropy = 4;
     cache.set(name, t);

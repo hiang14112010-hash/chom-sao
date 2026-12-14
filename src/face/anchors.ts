@@ -50,3 +50,44 @@ export function createFacePresence() {
     value: () => v,
   };
 }
+
+type V = { x: number; y: number };
+const lerpV = (a: V, b: V, k: number): V => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+
+/**
+ * Face for the icons: anchors smoothed toward each new detection (face tracking runs at a lower
+ * rate than rendering), and the last known anchors kept while the icons fade out after a loss.
+ */
+export function createFaceTrack() {
+  const presence = createFacePresence();
+  let cur: FaceAnchors | null = null;
+  return {
+    update(face: FaceFrame | null | undefined, dtMs: number) {
+      presence.update(!!face, dtMs);
+      if (!face) return;
+      const next = faceAnchors(face);
+      if (!cur) {
+        cur = next;
+        return;
+      }
+      const k = Math.min(1, dtMs / 60);
+      let dr = next.roll - cur.roll;
+      while (dr > Math.PI) dr -= Math.PI * 2;
+      while (dr < -Math.PI) dr += Math.PI * 2;
+      cur = {
+        center: lerpV(cur.center, next.center, k),
+        roll: cur.roll + dr * k,
+        scale: cur.scale + (next.scale - cur.scale) * k,
+        leftEye: lerpV(cur.leftEye, next.leftEye, k),
+        rightEye: lerpV(cur.rightEye, next.rightEye, k),
+        leftCheek: lerpV(cur.leftCheek, next.leftCheek, k),
+        rightCheek: lerpV(cur.rightCheek, next.rightCheek, k),
+        forehead: lerpV(cur.forehead, next.forehead, k),
+        crown: lerpV(cur.crown, next.crown, k),
+        up: lerpV(cur.up, next.up, k),
+      };
+    },
+    anchors: () => cur,
+    presence: () => presence.value(),
+  };
+}

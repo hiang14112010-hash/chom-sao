@@ -231,12 +231,13 @@ export function createBelt(count = 700) {
   const q = new THREE.Quaternion();
   const v = new THREE.Vector3();
   const sc = new THREE.Vector3();
+  const e = new THREE.Euler();
   function update(tSec: number) {
     for (let i = 0; i < count; i++) {
       const d = data[i];
       const a = d.ang + tSec * d.speed;
       v.set(Math.cos(a) * d.rad, d.y, -Math.sin(a) * d.rad);
-      q.setFromEuler(new THREE.Euler(d.spin.x + tSec * 0.3, d.spin.y + tSec * 0.2, d.spin.z));
+      q.setFromEuler(e.set(d.spin.x + tSec * 0.3, d.spin.y + tSec * 0.2, d.spin.z));
       sc.setScalar(d.s);
       m.compose(v, q, sc);
       mesh.setMatrixAt(i, m);

@@ -30,6 +30,7 @@ async function boot() {
   const stage = new Stage(canvas);
   let source: Source;
   if (fake) {
+    (window as any).__fakeInput = true;
     stage.setBackground(createFakeBackground(), false);
     source = createFakeTracker(fake);
   } else {

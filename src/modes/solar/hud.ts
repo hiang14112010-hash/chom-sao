@@ -29,6 +29,7 @@ export function createHud(stage: Stage): Layer & { set(targets: HudTarget[]): vo
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.NoColorSpace;
   texture.minFilter = THREE.LinearFilter;
+  texture.premultiplyAlpha = true; // matches the One / OneMinusSrcAlpha blend
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
