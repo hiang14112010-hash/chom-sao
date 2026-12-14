@@ -19,12 +19,12 @@ export interface ParticleField extends Layer {
   setCount(n: number): void;
   /** Target positions relative to the transform origin, px pairs; weight 0..1 = spring pull. */
   setTargets(rel: Float32Array | null, weight?: number): void;
-  setTargetTransform(center: Vec2, angle?: number, scale?: number): void;
+  setTargetTransform(center: Vec2, angle?: number, scale?: number, spin?: number, squash?: number): void;
   /** Teleport every particle (px pairs, cycled if shorter); optional velocity pairs. */
   place(pos: Float32Array, vel?: Float32Array): void;
   setForces(f: Partial<Forces>): void;
   burst(centerPx: Vec2, speed: number): void;
-  setColor(c: THREE.Color, opts?: { camMix?: number; white?: number }): void;
+  setColor(c: THREE.Color, opts?: { camMix?: number; white?: number; color2?: THREE.Color; coreRadius?: number }): void;
   setOpacity(a: number): void;
   setPointSize(px: number): void;
   setTrails(on: boolean): void;
@@ -72,10 +72,13 @@ export function createParticleField(stage: Stage, capacity = 40000, seed = 7): P
 
   const common = /* glsl */ `
     uniform sampler2D tTarget;
-    uniform vec2 uTCenter; uniform float uTAngle; uniform float uTScale;
+    uniform vec2 uTCenter; uniform float uTAngle; uniform float uTScale; uniform float uTSpin; uniform float uTSquash;
+    vec2 rot2(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
+    // spin in the shape's own plane, foreshorten (tilt), then roll on screen
     vec2 targetPos(vec4 tg){
-      float c = cos(uTAngle), s = sin(uTAngle);
-      return uTCenter + mat2(c, s, -s, c) * (tg.xy * uTScale);
+      vec2 q = rot2(tg.xy * uTScale, uTSpin);
+      q.y *= uTSquash;
+      return uTCenter + rot2(q, uTAngle);
     }
   `;
 
@@ -152,6 +155,8 @@ export function createParticleField(stage: Stage, capacity = 40000, seed = 7): P
     uTCenter: { value: new THREE.Vector2(0, 0) },
     uTAngle: { value: 0 },
     uTScale: { value: 1 },
+    uTSpin: { value: 0 },
+    uTSquash: { value: 1 },
   };
   const releaseU = {
     tRelease: { value: blank as THREE.Texture },
@@ -191,6 +196,8 @@ export function createParticleField(stage: Stage, capacity = 40000, seed = 7): P
     tVel: { value: null as THREE.Texture | null },
     ...tUniforms,
     uColor: { value: new THREE.Color('#ffc446') },
+    uColor2: { value: new THREE.Color('#ffc446') },
+    uCoreR: { value: 0 },
     uCamMix: { value: 0 },
     uWhite: { value: 0.35 },
     uOpacity: { value: 1 },
@@ -209,7 +216,8 @@ export function createParticleField(stage: Stage, capacity = 40000, seed = 7): P
         uniform sampler2D tPos; uniform sampler2D tVel; uniform float uSize; uniform float uDpr;
         uniform float uTime; uniform float uTrail; uniform float uHideHome; uniform vec2 uScreen;
         attribute vec2 aRef;
-        varying float vVis; varying float vTw; varying vec2 vHomeUv; varying float vSpeed;
+        uniform float uCoreR;
+        varying float vVis; varying float vTw; varying vec2 vHomeUv; varying float vSpeed; varying float vTone; varying float vCore;
         void main(){
           vec4 p = texture2D(tPos, aRef);
           vec4 v = texture2D(tVel, aRef);
@@ -219,6 +227,8 @@ export function createParticleField(stage: Stage, capacity = 40000, seed = 7): P
           vVis = mix(1.0, p.z, uHideHome);
           vTw = 0.6 + 0.4 * sin(uTime * (2.0 + p.w * 3.0) + p.w * 40.0);
           vSpeed = length(v.xy);
+          vTone = fract(p.w * 7.31);
+          vCore = uCoreR > 0.0 ? 1.0 - smoothstep(0.0, uCoreR, length(tg.xy)) : 0.0;
           vec2 xy = p.xy - ${trail ? 'v.xy * 0.045' : 'vec2(0.0)'};
           gl_Position = projectionMatrix * modelViewMatrix * vec4(xy, 0.0, 1.0);
           float sz = uSize * (0.55 + p.w * 0.9) * ${trail ? '0.8' : '1.0'};
@@ -226,14 +236,15 @@ export function createParticleField(stage: Stage, capacity = 40000, seed = 7): P
         }`,
       fragmentShader: /* glsl */ `
         ${CAM_UV_GLSL}
-        uniform vec3 uColor; uniform float uCamMix; uniform float uWhite; uniform float uOpacity;
-        varying float vVis; varying float vTw; varying vec2 vHomeUv; varying float vSpeed;
+        uniform vec3 uColor; uniform vec3 uColor2; uniform float uCamMix; uniform float uWhite; uniform float uOpacity;
+        varying float vVis; varying float vTw; varying vec2 vHomeUv; varying float vSpeed; varying float vTone; varying float vCore;
         void main(){
           vec2 q = gl_PointCoord * 2.0 - 1.0;
           float r2 = dot(q, q);
           if (r2 > 1.0) discard;
           float core = exp(-r2 * 6.0);
-          vec3 base = mix(uColor, cam(vHomeUv), uCamMix);
+          vec3 tone = mix(mix(uColor, uColor2, vTone), vec3(1.0, 0.93, 0.8), vCore);
+          vec3 base = mix(tone, cam(vHomeUv), uCamMix);
           vec3 col = mix(base, vec3(1.0), uWhite * core) * (0.75 + 0.5 * vTw);
           float a = core * uOpacity * vVis * ${trail ? '0.35' : '1.0'};
           gl_FragColor = vec4(col * a, a);
@@ -291,10 +302,12 @@ export function createParticleField(stage: Stage, capacity = 40000, seed = 7): P
       }
       targetTex.needsUpdate = true;
     },
-    setTargetTransform(center, angle = 0, scale = 1) {
+    setTargetTransform(center, angle = 0, scale = 1, spin = 0, squash = 1) {
       tUniforms.uTCenter.value.set(center.x, center.y);
       tUniforms.uTAngle.value = angle;
       tUniforms.uTScale.value = scale;
+      tUniforms.uTSpin.value = spin;
+      tUniforms.uTSquash.value = squash;
     },
     place(pos, vel) {
       const m = pos.length / 2;
@@ -340,6 +353,8 @@ export function createParticleField(stage: Stage, capacity = 40000, seed = 7): P
     },
     setColor(c, o = {}) {
       renderUniforms.uColor.value.copy(c);
+      renderUniforms.uColor2.value.copy(o.color2 ?? c);
+      renderUniforms.uCoreR.value = o.coreRadius ?? 0;
       if (o.camMix != null) renderUniforms.uCamMix.value = o.camMix;
       if (o.white != null) renderUniforms.uWhite.value = o.white;
     },

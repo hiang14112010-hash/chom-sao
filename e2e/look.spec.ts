@@ -42,3 +42,13 @@ test('fist burst dissolves the body from the shoulders up', async ({ page }) => 
   await shoot(page, 'fake=burst&at=1500&mode=dissolve');
   await expect(page).toHaveScreenshot('dissolve-burst.png');
 });
+
+test('galaxy turns on the open palm', async ({ page }) => {
+  await shoot(page, 'fake=open&at=1500&mode=galaxy');
+  await expect(page).toHaveScreenshot('galaxy-open.png');
+});
+
+test('fist collapses the galaxy into a black hole', async ({ page }) => {
+  await shoot(page, 'fake=fist&at=1500&mode=galaxy');
+  await expect(page).toHaveScreenshot('galaxy-blackhole.png');
+});
