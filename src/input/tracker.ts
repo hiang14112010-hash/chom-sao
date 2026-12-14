@@ -1,12 +1,15 @@
-import { FilesetResolver, GestureRecognizer } from '@mediapipe/tasks-vision';
-import type { Frame } from '../types';
+import { FaceLandmarker, FilesetResolver, GestureRecognizer } from '@mediapipe/tasks-vision';
+import type { FaceFrame, Frame } from '../types';
 import { createHandSmoother } from './oneEuro';
-import { mapGestureResult, type Cover } from './trackerMap';
+import { mapGestureResult, videoToScreen, type Cover } from './trackerMap';
 
 const VERSION = '1.4.0'; // keep equal to package.json @mediapipe/tasks-vision
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/wasm`;
 const GESTURE_MODEL =
   'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
+
+const FACE_MODEL =
+  'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
 export const DETECT_INTERVAL_MS = 33;
 
@@ -25,6 +28,16 @@ export async function createTracker(
       minTrackingConfidence: 0.5,
     });
   const recognizer = await make('GPU').catch(() => make('CPU'));
+  // face mesh for the face icons; optional: the app works without it
+  const makeFace = (delegate: 'GPU' | 'CPU') =>
+    FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: FACE_MODEL, delegate },
+      runningMode: 'VIDEO',
+      numFaces: 1,
+    });
+  const faceLm = await makeFace('GPU').catch(() => makeFace('CPU')).catch(() => null);
+  let face: FaceFrame | null = null;
+  let n = 0;
   const smoother = createHandSmoother();
   let last: Frame = { t: 0, hands: [] };
   let lastDetect = -Infinity;
@@ -40,7 +53,13 @@ export async function createTracker(
       const cover = getCover();
       const r = recognizer.recognizeForVideo(video, t);
       const hands = smoother.smooth(mapGestureResult(r as any, true, cover), t);
-      last = { t, hands, fresh: true };
+      n++;
+      if (faceLm && n % 2 === 0) {
+        const fr = faceLm.detectForVideo(video, t);
+        const pts = fr.faceLandmarks?.[0];
+        face = pts ? { lm: pts.map((p) => videoToScreen(p, true, cover)) } : null;
+      }
+      last = { t, hands, face, fresh: true };
       return last;
     },
   };

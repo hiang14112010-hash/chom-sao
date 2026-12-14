@@ -1,4 +1,5 @@
-import type { Frame, Hand } from '../types';
+import type { FaceFrame, Frame, Hand } from '../types';
+import { FACE_IDX } from '../face/anchors';
 import { poseHand } from './handPose';
 
 /** Scripted input for desktop development and automated screenshots (?fake=<script>). */
@@ -13,6 +14,7 @@ export type FakeScript =
   | 'burst'
   | 'record'
   | 'showcase'
+  | 'noface'
   | 'throw'
   | 'galaxy-reenter'
   | 'solar-grab'
@@ -132,12 +134,33 @@ function scriptHands(script: string, t: number): Hand[] {
   }
 }
 
+/** A face matching the painted head in the fake background (screen space after cover crop). */
+function fakeFace(t: number): FaceFrame {
+  const cx = 0.5 + Math.sin(t / 900) * 0.006;
+  const cy = 0.4;
+  const lm = Array.from({ length: 478 }, () => ({ x: cx, y: cy }));
+  const roll = Math.sin(t / 1300) * 0.05;
+  const a = 390 / 844;
+  const put = (i: number, ox: number, oy: number) => {
+    lm[i] = { x: cx + (ox * Math.cos(roll) - oy * Math.sin(roll)) / a, y: cy + ox * Math.sin(roll) + oy * Math.cos(roll) };
+  };
+  const e = 0.032; // half eye distance, screen heights
+  put(FACE_IDX.eyeA, -e, -0.012);
+  put(FACE_IDX.eyeB, e, -0.012);
+  put(FACE_IDX.forehead, 0, -0.065);
+  put(FACE_IDX.chin, 0, 0.085);
+  put(FACE_IDX.cheekA, -e * 1.25, 0.03);
+  put(FACE_IDX.cheekB, e * 1.25, 0.03);
+  put(FACE_IDX.nose, 0, 0.015);
+  return { lm };
+}
+
 export function createFakeTracker(script: string) {
   let t0: number | null = null;
   return {
     next(t: number): Frame {
       if (t0 === null) t0 = t;
-      return { t, hands: scriptHands(script, t - t0) };
+      return { t, hands: scriptHands(script, t - t0), face: script === 'noface' ? null : fakeFace(t - t0) };
     },
   };
 }

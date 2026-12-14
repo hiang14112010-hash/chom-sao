@@ -13,6 +13,7 @@ import { createGalaxyMode } from '../modes/galaxy';
 import { createSolarMode } from '../modes/solar';
 import { createBackdrop } from '../render/space';
 import { createWarp, SPACE_DIM, transitionCurves } from '../render/warp';
+import { createFaceIcons } from '../face/icons';
 import { silentSfx, type ModeEvents, type ModeLayer, type SfxLike } from '../modes/mode';
 import type { Recorder } from '../record/recorder';
 import { createQuality, type QualityLevel } from '../perf/quality';
@@ -65,6 +66,8 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
   stage.addLayer(glyph);
   const warp = createWarp(stage);
   stage.addLayer(warp);
+  const faceIcons = createFaceIcons(stage);
+  stage.addLayer(faceIcons);
 
   const tint = MODE_HALO[machine.state().mode].clone();
   let lastMode = machine.state().mode;
@@ -97,6 +100,7 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
 
     const tr = st.transition;
     const c = tr ? transitionCurves(tr.t, tr.from, tr.to) : null;
+    const weights: Record<ModeId, number> = { membrane: 0, solar: 0, galaxy: 0 };
     for (const id of Object.keys(modes) as ModeId[]) {
       const m = modes[id];
       if (!m) continue;
@@ -112,9 +116,11 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
         }
       }
       m.setPresence(p);
+      weights[id] = p;
       m.setScale?.(k);
       m.update(frame, dt, id === st.mode ? ev : {});
     }
+    faceIcons.setMode(st.mode, weights);
     backdrop.setAmount(c ? c.spaceDim : st.mode === 'membrane' ? 0 : SPACE_DIM);
     backdrop.update(dt);
     warp.set(c ? c.warp : 0, c ? c.warpDir : 1, { x: 0.5, y: 0.5 });

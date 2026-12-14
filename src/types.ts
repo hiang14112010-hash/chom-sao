@@ -20,9 +20,15 @@ export interface Hand {
   score: number;
 }
 
+/** MediaPipe face mesh (478 points) in normalized screen space (mirrored, y down). */
+export interface FaceFrame {
+  lm: Vec2[];
+}
+
 export interface Frame {
   t: number;
   hands: Hand[];
+  face?: FaceFrame | null;
   /** false = no new detection since the last frame (render runs faster than tracking). */
   fresh?: boolean;
 }
