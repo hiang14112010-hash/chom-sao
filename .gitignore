@@ -4,3 +4,4 @@ dist
 .impeccable/review
 test-results
 playwright-report
+e2e/dbg/shot.png

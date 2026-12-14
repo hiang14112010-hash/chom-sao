@@ -3,6 +3,7 @@ import type { Stage } from '../render/stage';
 import { createStarHand } from '../render/starHand';
 import { createHoldRing } from '../render/holdRing';
 import { MODE_HALO } from '../render/palette';
+import { createGlyphFlash } from '../render/glyphs';
 import { createModeMachine, createSignRouter } from './modeMachine';
 import { handSize, palmCenter, setAspect } from '../handMath';
 
@@ -23,6 +24,8 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = 
   const ring = createHoldRing(stage);
   stage.addLayer(hands);
   stage.addLayer(ring);
+  const glyph = createGlyphFlash(stage);
+  stage.addLayer(glyph);
 
   const tint = MODE_HALO[machine.state().mode].clone();
 
@@ -31,6 +34,7 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = 
     const frame = source.next(t);
     const r = router.update(frame);
     machine.tick(t);
+    if (r.switched && r.hand) glyph.play(r.switched, palmCenter(r.hand), handSize(r.hand) * stage.height * 1.35);
     const { mode } = machine.state();
     tint.lerp(MODE_HALO[mode], Math.min(1, dt / 250));
     hands.setTint(tint);

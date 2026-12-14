@@ -22,3 +22,8 @@ test('open hand in dissolve mode glows amber', async ({ page }) => {
   await shoot(page, 'fake=open&at=300&mode=dissolve');
   await expect(page).toHaveScreenshot('open-hand-dissolve.png');
 });
+
+test('switching to galaxy flashes the spiral glyph', async ({ page }) => {
+  await shoot(page, 'fake=ily-hold&at=1150');
+  await expect(page).toHaveScreenshot('glyph-galaxy.png');
+});
