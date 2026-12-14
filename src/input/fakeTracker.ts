@@ -1,0 +1,111 @@
+import type { Frame, Hand, PersonMask } from '../types';
+import { poseHand } from './handPose';
+
+/** Scripted input for desktop development and automated screenshots (?fake=<script>). */
+export type FakeScript =
+  | 'idle'
+  | 'open'
+  | 'victory-hold'
+  | 'ily-hold'
+  | 'two-hands-spread'
+  | 'fist'
+  | 'wave'
+  | 'demo';
+
+const sway = (t: number, a: number, p: number) => Math.sin((t / 1000) * p) * a;
+
+function scriptHands(script: string, t: number): Hand[] {
+  switch (script) {
+    case 'idle':
+      return [];
+    case 'open':
+      return [poseHand({ x: 0.38 + sway(t, 0.01, 1.3), y: 0.66 }, 0.11, 'open', 'Right', -0.1)];
+    case 'victory-hold':
+      return [poseHand({ x: 0.36, y: 0.68 }, 0.11, 'victory', 'Right', -0.05)];
+    case 'ily-hold':
+      return [poseHand({ x: 0.36, y: 0.68 }, 0.11, 'ily', 'Right', -0.05)];
+    case 'fist':
+      return [poseHand({ x: 0.4, y: 0.66 }, 0.11, 'fist', 'Right')];
+    case 'two-hands-spread': {
+      // Hands start touching at the fingertips, then pull apart over 1.5 s.
+      const k = Math.min(1, t / 1500);
+      const gap = 0.02 + k * 0.26;
+      return [
+        poseHand({ x: 0.5 - 0.1 - gap / 2, y: 0.58 }, 0.1, 'open', 'Left', 0.5),
+        poseHand({ x: 0.5 + 0.1 + gap / 2, y: 0.58 }, 0.1, 'open', 'Right', -0.5),
+      ];
+    }
+    case 'wave': {
+      const x = 0.55 + Math.sin(t / 220) * 0.25;
+      return [poseHand({ x, y: 0.55 }, 0.1, 'open', 'Right')];
+    }
+    case 'demo': {
+      // A slow loop through the signs: open 0-2s, victory 2-3.5s, open, ily, open, pointing.
+      const s = (t / 1000) % 12;
+      const pose = s < 2 ? 'open' : s < 3.5 ? 'victory' : s < 5.5 ? 'open' : s < 7 ? 'ily' : s < 9 ? 'fist' : s < 10.5 ? 'pointing' : 'open';
+      return [poseHand({ x: 0.38 + sway(t, 0.03, 0.9), y: 0.64 + sway(t, 0.01, 1.7) }, 0.11, pose as any, 'Right', -0.08)];
+    }
+    default:
+      return [];
+  }
+}
+
+/** Synthetic person mask: head ellipse + shoulders, matching the fake background. */
+function fakeMask(w = 96, h = 171): PersonMask {
+  const data = new Float32Array(w * h);
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const x = (i + 0.5) / w;
+      const y = (j + 0.5) / h;
+      const head = ((x - 0.5) / 0.16) ** 2 + ((y - 0.38) / 0.1) ** 2 < 1;
+      const body = y > 0.55 && Math.abs(x - 0.5) < 0.12 + (y - 0.55) * 1.2;
+      const neck = y > 0.45 && y <= 0.56 && Math.abs(x - 0.5) < 0.07;
+      data[j * w + i] = head || body || neck ? 1 : 0;
+    }
+  }
+  return { width: w, height: h, data };
+}
+
+export function createFakeTracker(script: string) {
+  const mask = fakeMask();
+  let t0: number | null = null;
+  return {
+    next(t: number): Frame {
+      if (t0 === null) t0 = t;
+      return { t, hands: scriptHands(script, t - t0), mask };
+    },
+  };
+}
+
+/** A painted stand-in for the camera: a plain bright room with a person. */
+export function createFakeBackground(w = 720, h = 1280): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const x = c.getContext('2d')!;
+  const g = x.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#c9c4ba');
+  g.addColorStop(1, '#8d877d');
+  x.fillStyle = g;
+  x.fillRect(0, 0, w, h);
+  x.fillStyle = 'rgba(255,255,255,0.06)';
+  for (let i = 0; i < 12; i++) x.fillRect(0, h * 0.08 + i * h * 0.06, w, 2);
+  x.fillStyle = '#5f5a54';
+  x.fillRect(w * 0.78, h * 0.42, w * 0.16, h * 0.1);
+  x.filter = 'blur(10px)';
+  x.fillStyle = '#b89a85';
+  x.beginPath();
+  x.ellipse(w * 0.5, h * 0.4, w * 0.15, h * 0.095, 0, 0, Math.PI * 2);
+  x.fill();
+  x.fillStyle = '#2b2522';
+  x.beginPath();
+  x.ellipse(w * 0.5, h * 0.33, w * 0.16, h * 0.05, 0, 0, Math.PI * 2);
+  x.fill();
+  x.fillStyle = '#ece8e0';
+  x.beginPath();
+  x.moveTo(w * 0.1, h);
+  x.bezierCurveTo(w * 0.15, h * 0.62, w * 0.35, h * 0.56, w * 0.5, h * 0.55);
+  x.bezierCurveTo(w * 0.65, h * 0.56, w * 0.85, h * 0.62, w * 0.9, h);
+  x.fill();
+  return c;
+}

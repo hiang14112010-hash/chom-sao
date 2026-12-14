@@ -1,0 +1,115 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500&display=swap');
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: block;
+}
+
+#start {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 20px;
+  padding: 32px;
+  background: radial-gradient(120% 80% at 50% 45%, #1a1712 0%, #000 70%);
+}
+
+#go {
+  appearance: none;
+  border: 1px solid rgba(255, 214, 140, 0.55);
+  background: rgba(255, 196, 70, 0.08);
+  color: #fff3d6;
+  font: 500 18px/1 'Be Vietnam Pro', system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  padding: 18px 40px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 0 rgba(255, 196, 70, 0.4), 0 6px 30px -8px rgba(255, 180, 60, 0.55);
+  animation: breathe 2.8s ease-in-out infinite;
+  cursor: pointer;
+}
+
+#go:active {
+  transform: scale(0.97);
+}
+
+#go:focus-visible {
+  outline: 2px solid #ffd98a;
+  outline-offset: 4px;
+}
+
+@keyframes breathe {
+  50% {
+    box-shadow: 0 0 0 10px rgba(255, 196, 70, 0), 0 6px 40px -6px rgba(255, 180, 60, 0.75);
+  }
+}
+
+#help {
+  max-width: 300px;
+  margin: 0;
+  color: #f3e7cc;
+  font-size: 15px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+#rec-dot {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: 16px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff3b30;
+  box-shadow: 0 0 8px rgba(255, 59, 48, 0.8);
+  animation: blink 1.2s steps(2, start) infinite;
+  pointer-events: none;
+}
+
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+#debug {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font: 11px/1.4 ui-monospace, monospace;
+  white-space: pre;
+  pointer-events: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #go {
+    animation: none;
+  }
+}
