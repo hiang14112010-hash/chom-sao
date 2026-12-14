@@ -2,15 +2,17 @@ export interface QualityLevel {
   particles: number; // per particle field
   dprCap: number; // device pixel ratio cap (resolution)
   trails: boolean;
+  beltRocks: number;
+  galaxyParticles: number;
 }
 
-/** Order: particle count → resolution → trails. Smoothness first. */
+/** Order: particle counts (debris, belt, galaxy) → resolution → trails. Smoothness first. */
 export const LEVELS: QualityLevel[] = [
-  { particles: 40000, dprCap: 2, trails: true },
-  { particles: 40000, dprCap: 2, trails: true },
-  { particles: 24000, dprCap: 2, trails: true },
-  { particles: 24000, dprCap: 1.5, trails: true },
-  { particles: 16000, dprCap: 1.5, trails: false },
+  { particles: 40000, dprCap: 2, trails: true, beltRocks: 700, galaxyParticles: 60000 },
+  { particles: 40000, dprCap: 2, trails: true, beltRocks: 700, galaxyParticles: 60000 },
+  { particles: 24000, dprCap: 2, trails: true, beltRocks: 400, galaxyParticles: 40000 },
+  { particles: 24000, dprCap: 1.5, trails: true, beltRocks: 400, galaxyParticles: 40000 },
+  { particles: 16000, dprCap: 1.5, trails: false, beltRocks: 250, galaxyParticles: 25000 },
 ];
 
 const WINDOW_MS = 2000;

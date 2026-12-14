@@ -54,3 +54,14 @@ describe('quality', () => {
     expect(q.config().trails).toBe(false);
   });
 });
+
+describe('quality v2', () => {
+  it('lowest level trims belt and galaxy', () => {
+    const q = createQuality();
+    expect(q.config().beltRocks).toBe(700);
+    expect(q.config().galaxyParticles).toBe(60000);
+    feed(q, 60000, 40);
+    expect(q.config().beltRocks).toBe(250);
+    expect(q.config().galaxyParticles).toBe(25000);
+  });
+});

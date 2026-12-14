@@ -165,7 +165,8 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
       .filter(Boolean) as ParticleField[];
   function applyQuality(q: QualityLevel) {
     for (const f of fields()) f.setCount(q.particles);
-    (modes.galaxy as unknown as { field?: ParticleField })?.field?.setTrails(q.trails);
+    (modes.galaxy as unknown as { setCount?(n: number): void })?.setCount?.(q.galaxyParticles);
+    (modes.solar as unknown as { scene?: { setBeltCount(n: number): void } })?.scene?.setBeltCount(q.beltRocks);
     const dpr = Math.min(window.devicePixelRatio || 1, q.dprCap);
     if (stage.renderer.getPixelRatio() !== dpr) {
       stage.renderer.setPixelRatio(dpr);

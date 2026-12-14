@@ -244,5 +244,12 @@ export function createBelt(count = 700) {
     mesh.instanceMatrix.needsUpdate = true;
   }
   update(0);
-  return { mesh, update, uniforms: mat.uniforms };
+  return {
+    mesh,
+    update,
+    uniforms: mat.uniforms,
+    setCount(n: number) {
+      mesh.count = Math.max(0, Math.min(count, n));
+    },
+  };
 }

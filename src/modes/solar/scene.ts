@@ -63,6 +63,7 @@ export function createSolarScene(stage: Stage) {
     planets,
     byId,
     sun,
+    setBeltCount: (n: number) => belt.setCount(n),
     setAlpha(a: number) {
       sun.setAlpha(a);
       belt.uniforms.uAlpha.value = a;
