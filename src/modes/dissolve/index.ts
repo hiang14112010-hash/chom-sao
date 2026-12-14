@@ -129,9 +129,13 @@ export function createDissolveMode(
     const cols = Math.ceil(Math.sqrt((n * stage.width) / stage.height));
     const rows = Math.ceil(n / cols);
     const rel = new Float32Array(n * 2);
+    // particle i takes grid slot (i·P) mod n: any prefix (lower quality = fewer particles
+    // drawn) still covers the whole screen evenly
+    const P = 7919;
     for (let i = 0; i < n; i++) {
-      const c = i % cols;
-      const rr = Math.floor(i / cols) % rows;
+      const slot = (i * P) % n;
+      const c = slot % cols;
+      const rr = Math.floor(slot / cols) % rows;
       rel[i * 2] = ((c + r()) / cols) * stage.width;
       rel[i * 2 + 1] = ((rr + r()) / rows) * stage.height;
     }

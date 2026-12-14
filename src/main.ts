@@ -21,6 +21,7 @@ const debugEl = document.getElementById('debug')!;
 
 type Source = { next(t: number): Frame };
 let setMask: (on: boolean) => void = () => {};
+let setSegEvery: (k: number) => void = () => {};
 const sfx = createSfx();
 
 async function boot() {
@@ -56,6 +57,7 @@ async function boot() {
     );
     source = { next: (t) => tracker.detect(t) };
     setMask = (on) => void tracker.setSegmentation(on);
+    setSegEvery = (k) => tracker.setSegmentationEvery(k);
   }
 
   // Recording: canvas only, no sound. Saving needs a real tap on iPhone, so a button appears.
@@ -99,11 +101,12 @@ async function boot() {
     freezeAt: at != null ? Number(at) : null,
     sfx,
     recorder,
+    onQuality: (q) => setSegEvery(q.segEvery),
     onFrame: (frame, fps) => {
       recDot.hidden = recorder.state() !== 'recording';
       if (debug)
         debugEl.textContent =
-          `fps ${fps.toFixed(0)}  ${app.machine.state().mode}\n` +
+          `fps ${fps.toFixed(0)}  q${app.qualityLevel()}  ${app.machine.state().mode}\n` +
           frame.hands.map((h) => `${h.side} ${h.label} ${h.score.toFixed(2)}`).join('\n');
     },
   });

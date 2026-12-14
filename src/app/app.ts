@@ -13,6 +13,8 @@ import { createDissolveMode } from '../modes/dissolve';
 import { createGalaxyMode } from '../modes/galaxy';
 import { silentSfx, type ModeEvents, type ModeLayer, type SfxLike } from '../modes/mode';
 import type { Recorder } from '../record/recorder';
+import { createQuality, type QualityLevel } from '../perf/quality';
+import type { ParticleField } from '../render/particles';
 
 export type FrameSource = { next(t: number): Frame };
 
@@ -26,6 +28,8 @@ export interface AppOptions {
   /** Called whenever the set of modes needing the person mask changes. */
   onNeedsMask?: (on: boolean) => void;
   recorder?: Recorder | null;
+  /** Quality level changed (e.g. to slow down segmentation). */
+  onQuality?: (q: QualityLevel) => void;
 }
 
 /** Wires input → gestures → modes → render, and runs the animation loop. */
@@ -134,6 +138,24 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = 
     return frame;
   }
 
+  const quality = createQuality();
+  let qLevel = 0;
+  const fields = () =>
+    (['dissolve', 'galaxy'] as const)
+      .map((id) => (modes[id] as unknown as { field?: ParticleField } | null)?.field)
+      .filter(Boolean) as ParticleField[];
+  function applyQuality(q: QualityLevel) {
+    for (const f of fields()) f.setCount(q.particles);
+    (modes.galaxy as unknown as { field?: ParticleField })?.field?.setTrails(q.trails);
+    const dpr = Math.min(window.devicePixelRatio || 1, q.dprCap);
+    if (stage.renderer.getPixelRatio() !== dpr) {
+      stage.renderer.setPixelRatio(dpr);
+      stage.resize();
+    }
+    opts.onQuality?.(q);
+  }
+  applyQuality(quality.config());
+
   let simT = 0;
   let last = performance.now();
   let fps = 60;
@@ -153,6 +175,13 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = 
       }
       t = simT;
     }
+    if (opts.freezeAt == null && document.visibilityState === 'visible') {
+      quality.sample(realDt, now);
+      if (quality.level() !== qLevel) {
+        qLevel = quality.level();
+        applyQuality(quality.config());
+      }
+    }
     const frame = step(t, dt);
     opts.onFrame?.(frame, fps);
     requestAnimationFrame(loop);
@@ -161,6 +190,7 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = 
   return {
     machine,
     modes,
+    qualityLevel: () => qLevel,
     start() {
       requestAnimationFrame(loop);
     },
