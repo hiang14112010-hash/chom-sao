@@ -20,22 +20,14 @@ export interface Hand {
   score: number;
 }
 
-/** Person mask: confidence 0..1 per cell, row-major, in screen space (mirrored). */
-export interface PersonMask {
-  width: number;
-  height: number;
-  data: Float32Array;
-}
-
 export interface Frame {
   t: number;
   hands: Hand[];
-  mask?: PersonMask | null;
   /** false = no new detection since the last frame (render runs faster than tracking). */
   fresh?: boolean;
 }
 
-export type ModeId = 'membrane' | 'dissolve' | 'galaxy';
+export type ModeId = 'membrane' | 'solar' | 'galaxy';
 
 export type EffectId =
   | 'holo'

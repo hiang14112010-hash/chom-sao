@@ -1,17 +1,16 @@
 export interface QualityLevel {
-  segEvery: number; // run segmentation every Nth detection
   particles: number; // per particle field
   dprCap: number; // device pixel ratio cap (resolution)
   trails: boolean;
 }
 
-/** Spec order: segmentation rate → particle count → resolution → trails. Smoothness first. */
+/** Order: particle count → resolution → trails. Smoothness first. */
 export const LEVELS: QualityLevel[] = [
-  { segEvery: 2, particles: 40000, dprCap: 2, trails: true },
-  { segEvery: 3, particles: 40000, dprCap: 2, trails: true },
-  { segEvery: 3, particles: 24000, dprCap: 2, trails: true },
-  { segEvery: 3, particles: 24000, dprCap: 1.5, trails: true },
-  { segEvery: 3, particles: 16000, dprCap: 1.5, trails: false },
+  { particles: 40000, dprCap: 2, trails: true },
+  { particles: 40000, dprCap: 2, trails: true },
+  { particles: 24000, dprCap: 2, trails: true },
+  { particles: 24000, dprCap: 1.5, trails: true },
+  { particles: 16000, dprCap: 1.5, trails: false },
 ];
 
 const WINDOW_MS = 2000;

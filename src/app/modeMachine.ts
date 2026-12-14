@@ -31,7 +31,7 @@ export type ModeMachine = ReturnType<typeof createModeMachine>;
 
 const SIGNS: [GestureLabel, ModeId][] = [
   ['Pointing_Up', 'membrane'],
-  ['Victory', 'dissolve'],
+  ['Victory', 'solar'],
   ['ILoveYou', 'galaxy'],
 ];
 

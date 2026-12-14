@@ -5,10 +5,10 @@ import { frames, hand } from './helpers';
 describe('modeMachine', () => {
   it('request switches with transition', () => {
     const m = createModeMachine('membrane');
-    expect(m.request('dissolve', 1000)).toBe(true);
+    expect(m.request('solar', 1000)).toBe(true);
     const s = m.state();
-    expect(s.mode).toBe('dissolve');
-    expect(s.transition).toEqual({ from: 'membrane', to: 'dissolve', t: 0 });
+    expect(s.mode).toBe('solar');
+    expect(s.transition).toEqual({ from: 'membrane', to: 'solar', t: 0 });
   });
 
   it('transition finishes after 900ms', () => {
@@ -23,10 +23,10 @@ describe('modeMachine', () => {
 
   it('request during transition ignored', () => {
     const m = createModeMachine('membrane');
-    m.request('dissolve', 0);
+    m.request('solar', 0);
     m.tick(300);
     expect(m.request('galaxy', 300)).toBe(false);
-    expect(m.state().mode).toBe('dissolve');
+    expect(m.state().mode).toBe('solar');
   });
 
   it('same mode is noop', () => {
@@ -35,14 +35,14 @@ describe('modeMachine', () => {
     expect(m.state().transition).toBeUndefined();
   });
 
-  it('victory hold switches to dissolve', () => {
+  it('victory hold switches to solar', () => {
     const m = createModeMachine('membrane');
     const router = createSignRouter(m);
     for (const f of frames(0, 800, () => [hand('victory')])) {
       router.update(f);
       m.tick(f.t);
     }
-    expect(m.state().mode).toBe('dissolve');
+    expect(m.state().mode).toBe('solar');
   });
 
   it('router exposes the strongest hold progress for the ring', () => {

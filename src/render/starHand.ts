@@ -18,7 +18,7 @@ export function createStarHand(stage: Stage): Layer & {
   boost: Float32Array;
 } {
   const group = new THREE.Group();
-  const halo = { value: MODE_HALO.dissolve.clone() };
+  const halo = { value: MODE_HALO.solar.clone() };
   const vis = { value: 1 };
   const time = { value: 0 };
   const dpr = { value: stage.renderer.getPixelRatio() };

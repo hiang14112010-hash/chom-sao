@@ -54,5 +54,6 @@ export async function resumeCamera(
 
 export const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
   audio: false,
-  video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
+  // widest front view: the full 4:3 sensor (iPhone 14's front camera has no 0.5× lens)
+  video: { facingMode: 'user', aspectRatio: { ideal: 4 / 3 }, width: { ideal: 1920 }, height: { ideal: 1440 }, frameRate: { ideal: 60 } },
 };

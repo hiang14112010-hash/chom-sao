@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapGestureResult, maskToScreen, videoToScreen } from '../src/input/trackerMap';
+import { mapGestureResult, videoToScreen } from '../src/input/trackerMap';
 
 const lm21 = (x: number, y: number) => Array.from({ length: 21 }, (_, i) => ({ x: x + i * 0.001, y, z: -i * 0.01 }));
 const noCrop = { scale: { x: 1, y: 1 }, offset: { x: 0, y: 0 } };
@@ -59,16 +59,5 @@ describe('videoToScreen', () => {
     expect(edge.y).toBeCloseTo(0.25, 5);
     const mirrored = videoToScreen({ x: (1 - k) / 2, y: 0.25 }, true, cover);
     expect(mirrored.x).toBeCloseTo(1, 5);
-  });
-});
-
-describe('maskToScreen', () => {
-  it('resamples a mirrored mask into screen cells', () => {
-    // 2x1 mask: left half person, right half background (video space)
-    const m = maskToScreen(new Float32Array([1, 0]), 2, 1, 4, 2, true, noCrop);
-    expect(m.width).toBe(4);
-    expect(m.height).toBe(2);
-    // mirrored: screen left shows video right (background)
-    expect(Array.from(m.data)).toEqual([0, 0, 1, 1, 0, 0, 1, 1]);
   });
 });

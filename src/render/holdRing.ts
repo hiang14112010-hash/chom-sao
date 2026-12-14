@@ -13,7 +13,7 @@ export function createHoldRing(stage: Stage, overlay: HTMLCanvasElement): Layer 
   setTint(c: THREE.Color): void;
 } {
   const ctx = overlay.getContext('2d')!;
-  const tint = MODE_HALO.dissolve.clone();
+  const tint = MODE_HALO.solar.clone();
   let target = { progress: 0, center: null as Vec2 | null, radius: 0.1 };
   let shown = 0;
   let shownProgress = 0;

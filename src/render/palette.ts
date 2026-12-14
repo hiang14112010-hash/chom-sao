@@ -7,13 +7,13 @@ export const BONE = new THREE.Color('#ffe6a0');
 
 export const MODE_HALO: Record<ModeId, THREE.Color> = {
   membrane: new THREE.Color('#dfe9ff'), // pearl
-  dissolve: new THREE.Color('#ffb347'), // amber
+  solar: new THREE.Color('#ffb347'), // sunlight amber
   galaxy: new THREE.Color('#7a63ff'), // indigo-blue
 };
 
 export const MODE_ACCENT: Record<ModeId, THREE.Color> = {
   membrane: new THREE.Color('#bfe8ff'),
-  dissolve: new THREE.Color('#ffc446'),
+  solar: new THREE.Color('#ffc446'),
   galaxy: new THREE.Color('#4fa8ff'),
 };
 

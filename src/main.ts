@@ -21,8 +21,6 @@ const debugEl = document.getElementById('debug')!;
 const overlay = document.getElementById('overlay') as HTMLCanvasElement;
 
 type Source = { next(t: number): Frame };
-let setMask: (on: boolean) => void = () => {};
-let setSegEvery: (k: number) => void = () => {};
 const sfx = createSfx();
 
 async function boot() {
@@ -59,11 +57,8 @@ async function boot() {
         scale: { x: u.uCoverScale.value.x, y: u.uCoverScale.value.y },
         offset: { x: u.uCoverOffset.value.x, y: u.uCoverOffset.value.y },
       }),
-      { segmentation: false },
     );
     source = { next: (t) => tracker.detect(t) };
-    setMask = (on) => void tracker.setSegmentation(on);
-    setSegEvery = (k) => tracker.setSegmentationEvery(k);
   }
 
   // Recording: canvas only, no sound. Saving needs a real tap on iPhone, so a button appears.
@@ -103,12 +98,10 @@ async function boot() {
   const app = createApp(stage, source, {
     initialMode: (params.get('mode') as ModeId) || 'membrane',
     initialEffect: (params.get('fx') as EffectId) || undefined,
-    onNeedsMask: (on) => setMask(on),
     freezeAt: at != null ? Number(at) : null,
     sfx,
     recorder,
     overlay,
-    onQuality: (q) => setSegEvery(q.segEvery),
     onFrame: (frame, fps) => {
       recDot.hidden = recorder.state() !== 'recording';
       if (debug)

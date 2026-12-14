@@ -9,7 +9,6 @@ import { handSize, palmCenter, setAspect } from '../handMath';
 import { createBurstDetector, createClapDetector, createTapDetector } from '../gesture/actions';
 import { createHoldSign } from '../gesture/holdSign';
 import { createMembraneMode } from '../modes/membrane';
-import { createDissolveMode } from '../modes/dissolve';
 import { createGalaxyMode } from '../modes/galaxy';
 import { silentSfx, type ModeEvents, type ModeLayer, type SfxLike } from '../modes/mode';
 import type { Recorder } from '../record/recorder';
@@ -25,12 +24,10 @@ export interface AppOptions {
   freezeAt?: number | null;
   onFrame?: (frame: Frame, fps: number) => void;
   sfx?: SfxLike;
-  /** Called whenever the set of modes needing the person mask changes. */
-  onNeedsMask?: (on: boolean) => void;
   recorder?: Recorder | null;
   /** 2D canvas above the stage for performer-only feedback (not recorded). */
   overlay: HTMLCanvasElement;
-  /** Quality level changed (e.g. to slow down segmentation). */
+  /** Quality level changed. */
   onQuality?: (q: QualityLevel) => void;
 }
 
@@ -49,7 +46,7 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
 
   const modes: Record<ModeId, ModeLayer | null> = {
     membrane: createMembraneMode(stage, sfx, { initialEffect: opts.initialEffect }),
-    dissolve: createDissolveMode(stage, sfx),
+    solar: null,
     galaxy: createGalaxyMode(stage, sfx),
   };
   for (const m of Object.values(modes)) if (m) stage.scene.add(m.object3d);
@@ -64,7 +61,6 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
 
   const tint = MODE_HALO[machine.state().mode].clone();
   let lastMode = machine.state().mode;
-  let maskOn = false;
 
   function step(t: number, dt: number) {
     setAspect(stage.width / stage.height);
@@ -75,11 +71,6 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
     if (r.switched && r.hand) {
       glyph.play(r.switched, palmCenter(r.hand), handSize(r.hand) * stage.height * 1.35);
       sfx.glyph();
-    }
-    const needsMask = st.mode === 'dissolve' || st.transition?.from === 'dissolve';
-    if (needsMask !== maskOn) {
-      maskOn = needsMask;
-      opts.onNeedsMask?.(maskOn);
     }
     if (st.mode !== lastMode) {
       const from = modes[lastMode];
@@ -144,7 +135,7 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
   const quality = createQuality();
   let qLevel = 0;
   const fields = () =>
-    (['dissolve', 'galaxy'] as const)
+    (['solar', 'galaxy'] as const)
       .map((id) => (modes[id] as unknown as { field?: ParticleField } | null)?.field)
       .filter(Boolean) as ParticleField[];
   function applyQuality(q: QualityLevel) {

@@ -9,11 +9,11 @@ const clampUnit = (v: number) => Math.max(-1, Math.min(1, v));
 
 /**
  * The little constellation each mode is announced with, as n points in [-1,1]²:
- * membrane = hexagon of stars with spokes, dissolve = stars falling on a diagonal and
- * scattering into dust, galaxy = two-arm logarithmic spiral.
+ * membrane = hexagon of stars with spokes, solar = a sun with three orbits,
+ * galaxy = two-arm logarithmic spiral.
  */
 export function glyphPoints(mode: ModeId, n: number): Float32Array {
-  const r = rng(mode === 'membrane' ? 11 : mode === 'dissolve' ? 23 : 37);
+  const r = rng(mode === 'membrane' ? 11 : mode === 'solar' ? 23 : 37);
   const out = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) {
     let x = 0;
@@ -44,19 +44,23 @@ export function glyphPoints(mode: ModeId, n: number): Float32Array {
         x = Math.cos(a) * 0.78 * t + gauss(r) * 0.01;
         y = Math.sin(a) * 0.78 * t + gauss(r) * 0.01;
       }
-    } else if (mode === 'dissolve') {
+    } else if (mode === 'solar') {
+      // a sun with three tilted orbits, a planet bead on each
       const pick = r();
-      if (pick < 0.35) {
-        const k = Math.floor(r() * 5);
-        const t = k / 4;
-        x = -0.7 + t * 1.2 + gauss(r) * 0.025;
-        y = -0.7 + t * 1.2 + gauss(r) * 0.025;
+      if (pick < 0.22) {
+        x = gauss(r) * 0.07;
+        y = gauss(r) * 0.07;
+      } else if (pick < 0.3) {
+        const k = Math.floor(r() * 3);
+        const a = [0.6, 2.4, 4.3][k];
+        const rad = [0.38, 0.62, 0.9][k];
+        x = Math.cos(a) * rad + gauss(r) * 0.025;
+        y = Math.sin(a) * rad * 0.38 + gauss(r) * 0.025;
       } else {
-        // dust drifting off the line, spreading as it goes
-        const t = r();
-        const spread = 0.04 + t * 0.35;
-        x = -0.7 + t * 1.4 + gauss(r) * spread * 0.6 + t * 0.15;
-        y = -0.7 + t * 1.2 + gauss(r) * spread - t * t * 0.25;
+        const rad = [0.38, 0.62, 0.9][Math.floor(r() * 3)];
+        const a = r() * Math.PI * 2;
+        x = Math.cos(a) * rad + gauss(r) * 0.006;
+        y = Math.sin(a) * rad * 0.38 + gauss(r) * 0.006;
       }
     } else {
       // two-arm log spiral: θ = ln(r / a) / b, arms π apart

@@ -1,4 +1,4 @@
-import type { Frame, Hand, PersonMask } from '../types';
+import type { Frame, Hand } from '../types';
 import { poseHand } from './handPose';
 
 /** Scripted input for desktop development and automated screenshots (?fake=<script>). */
@@ -55,7 +55,7 @@ function scriptHands(script: string, t: number): Hand[] {
       if (t >= 500 && t < 540) throw new Error('fake tracker failure');
       return [poseHand({ x: 0.4, y: 0.62 }, 0.1, 'open', 'Right')];
     case 'galaxy-reenter': {
-      // galaxy → (✌️) dissolve → (🤟) galaxy again, then an open palm
+      // galaxy → (✌️) solar → (🤟) galaxy again, then an open palm
       const s = t / 1000;
       const pose = s < 1 ? 'open' : s < 2 ? 'victory' : s < 3.2 ? 'open' : s < 4.2 ? 'ily' : 'open';
       return [poseHand({ x: 0.4, y: 0.64 }, 0.1, pose as any, 'Right')];
@@ -65,7 +65,7 @@ function scriptHands(script: string, t: number): Hand[] {
       return [poseHand({ x, y: 0.55 }, 0.1, 'open', 'Right')];
     }
     case 'showcase': {
-      // A tour for preview videos: membrane (two hands) → dissolve (wave, burst) → galaxy (fist, burst).
+      // A tour for preview videos: membrane (two hands) → solar → galaxy (fist, burst).
       const s = t / 1000;
       const L = (x: number, y: number, pose: any, rot = 0) => poseHand({ x, y }, 0.085, pose, 'Left', rot);
       const R = (x: number, y: number, pose: any, rot = 0) => poseHand({ x, y }, 0.085, pose, 'Right', rot);
@@ -97,30 +97,12 @@ function scriptHands(script: string, t: number): Hand[] {
   }
 }
 
-/** Synthetic person mask: head ellipse + shoulders, matching the fake background. */
-function fakeMask(w = 96, h = 171): PersonMask {
-  const data = new Float32Array(w * h);
-  for (let j = 0; j < h; j++) {
-    for (let i = 0; i < w; i++) {
-      const x = (i + 0.5) / w;
-      const y = (j + 0.5) / h;
-      const head = ((x - 0.5) / 0.155) ** 2 + ((y - 0.4) / 0.1) ** 2 < 1;
-      const hair = ((x - 0.5) / 0.165) ** 2 + ((y - 0.33) / 0.055) ** 2 < 1;
-      const body = y > 0.55 && Math.abs(x - 0.5) < 0.42 * Math.sqrt(Math.min(1, (y - 0.55) / 0.3));
-      const neck = false;
-      data[j * w + i] = head || hair || body || neck ? 1 : 0;
-    }
-  }
-  return { width: w, height: h, data };
-}
-
 export function createFakeTracker(script: string) {
-  const mask = fakeMask();
   let t0: number | null = null;
   return {
     next(t: number): Frame {
       if (t0 === null) t0 = t;
-      return { t, hands: scriptHands(script, t - t0), mask };
+      return { t, hands: scriptHands(script, t - t0) };
     },
   };
 }

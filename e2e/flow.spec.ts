@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { shoot } from './helpers';
 
 for (const [at, mode] of [
-  [3500, 'dissolve'],
+  [3500, 'solar'],
   [6900, 'galaxy'],
   [10400, 'membrane'],
 ] as const) {

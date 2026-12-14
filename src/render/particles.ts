@@ -38,7 +38,7 @@ export interface Forces {
   noise: number; // px/s² amplitude of swirling noise
   swirl: { c: Vec2; k: number } | null; // vortex around c (px)
   attract: { p: Vec2; k: number }[]; // up to 4 point attractors (px)
-  hideWhenHome: boolean; // dissolve: invisible until released
+  hideWhenHome: boolean; // invisible until released (release map)
 }
 
 const MAX_ATTRACT = 4;

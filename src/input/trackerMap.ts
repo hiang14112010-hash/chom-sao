@@ -1,4 +1,4 @@
-import type { GestureLabel, Hand, PersonMask, Vec2 } from '../types';
+import type { GestureLabel, Hand, Vec2 } from '../types';
 
 /** How the camera image is cropped to fill the screen (same numbers the Stage uses). */
 export type Cover = { scale: Vec2; offset: Vec2 };
@@ -50,26 +50,4 @@ export function mapGestureResult(r: GestureLike, mirror: boolean, c: Cover): Han
       score: g?.score ?? 0,
     };
   });
-}
-
-/** Nearest-neighbour resample of a video-space confidence mask into a screen-space grid. */
-export function maskToScreen(
-  src: Float32Array,
-  sw: number,
-  sh: number,
-  w: number,
-  h: number,
-  mirror: boolean,
-  c: Cover,
-): PersonMask {
-  const data = new Float32Array(w * h);
-  for (let j = 0; j < h; j++) {
-    for (let i = 0; i < w; i++) {
-      const v = screenToVideo({ x: (i + 0.5) / w, y: (j + 0.5) / h }, mirror, c);
-      const x = Math.min(sw - 1, Math.max(0, Math.floor(v.x * sw)));
-      const y = Math.min(sh - 1, Math.max(0, Math.floor(v.y * sh)));
-      data[j * w + i] = src[y * sw + x];
-    }
-  }
-  return { width: w, height: h, data };
 }

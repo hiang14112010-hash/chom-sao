@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { glyphPoints } from '../src/render/glyphs';
 
 describe('glyphPoints', () => {
-  for (const mode of ['membrane', 'dissolve', 'galaxy'] as const) {
+  for (const mode of ['membrane', 'solar', 'galaxy'] as const) {
     it(`${mode}: returns n points within unit box`, () => {
       const p = glyphPoints(mode, 500);
       expect(p.length).toBe(1000);
