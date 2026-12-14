@@ -27,6 +27,7 @@ export function createPlanet(p: PlanetData) {
     uFlash: { value: 0 },
     /** 0 = lit by the Sun, 1 = lit by a studio key light from the viewer's upper left (held planets). */
     uStudio: { value: 0 },
+    uGain: { value: 1 },
     uStudioDir: { value: new THREE.Vector3(-0.5, 0.4, 0.75).normalize() },
   };
   const mat = new THREE.ShaderMaterial({
@@ -35,7 +36,7 @@ export function createPlanet(p: PlanetData) {
     fragmentShader: /* glsl */ `
       uniform sampler2D uMap; uniform sampler2D uNight; uniform float uHasNight;
       uniform vec3 uSun; uniform vec3 uAtm; uniform float uHasAtm; uniform float uAlpha; uniform float uFlash;
-      uniform float uStudio; uniform vec3 uStudioDir;
+      uniform float uStudio; uniform vec3 uStudioDir; uniform float uGain;
       varying vec3 vN; varying vec3 vW; varying vec2 vUv;
       void main(){
         vec3 N = normalize(vN);
@@ -49,6 +50,7 @@ export function createPlanet(p: PlanetData) {
         if (uHasNight > 0.5) col += texture2D(uNight, vUv).rgb * vec3(1.0, 0.85, 0.6) * (1.0 - smoothstep(-0.2, 0.08, ndl)) * 1.3;
         float fres = pow(1.0 - max(dot(N, V), 0.0), 2.6);
         if (uHasAtm > 0.5) col += uAtm * fres * (0.15 + 0.85 * smoothstep(-0.35, 0.5, ndl)) * 0.9;
+        col *= uGain;
         col += vec3(1.0, 0.8, 0.5) * uFlash;
         gl_FragColor = vec4(col, uAlpha);
       }`,
@@ -109,14 +111,14 @@ export function createPlanet(p: PlanetData) {
 /** The Sun: scrolling plasma surface, limb glow, two additive halos and a flickering corona. */
 export function createSun() {
   const group = new THREE.Group();
-  const u = { uMap: { value: tex('sun.webp') }, uTime: { value: 0 }, uFlare: { value: 0 } };
+  const u = { uMap: { value: tex('sun.webp') }, uTime: { value: 0 }, uFlare: { value: 0 }, uAlpha: { value: 1 } };
   const surface = new THREE.Mesh(
     new THREE.SphereGeometry(SUN_RADIUS, 64, 32),
     new THREE.ShaderMaterial({
       uniforms: u,
       vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
       fragmentShader: /* glsl */ `
-        uniform sampler2D uMap; uniform float uTime; uniform float uFlare;
+        uniform sampler2D uMap; uniform float uTime; uniform float uFlare; uniform float uAlpha;
         varying vec2 vUv; varying vec3 vN; varying vec3 vW;
         void main(){
           vec2 uv1 = vUv + vec2(uTime * 0.004, 0.0);
@@ -127,8 +129,9 @@ export function createSun() {
           float mu = max(dot(normalize(vN), normalize(cameraPosition - vW)), 0.0);
           // limb: centre white-hot, rim deeper orange
           c = mix(c * vec3(1.15, 0.6, 0.25), c * 1.5 + vec3(0.35, 0.25, 0.1), pow(mu, 0.6));
-          gl_FragColor = vec4(c * (1.0 + uFlare), 1.0);
+          gl_FragColor = vec4(c * (1.0 + uFlare), uAlpha);
         }`,
+      transparent: true,
     }),
   );
   group.add(surface);
@@ -144,14 +147,14 @@ export function createSun() {
   const halo3 = glowSprite('#fff1cc', SUN_RADIUS * 3.1, 0.9);
   group.add(halo2, halo1, halo3);
   // corona: billboard with radial flames
-  const cu = { uTime: u.uTime, uFlare: u.uFlare };
+  const cu = { uTime: u.uTime, uFlare: u.uFlare, uAlpha: u.uAlpha };
   const corona = new THREE.Mesh(
     new THREE.PlaneGeometry(SUN_RADIUS * 4.4, SUN_RADIUS * 4.4),
     new THREE.ShaderMaterial({
       uniforms: cu,
       vertexShader: `varying vec2 vP; void main(){ vP = position.xy; vec4 mv = modelViewMatrix * vec4(0.0,0.0,0.0,1.0); mv.xy += position.xy; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: /* glsl */ `
-        uniform float uTime; uniform float uFlare; varying vec2 vP;
+        uniform float uTime; uniform float uFlare; uniform float uAlpha; varying vec2 vP;
         float hash(float n){ return fract(sin(n) * 43758.5453); }
         float noise(float x){ float i = floor(x), f = fract(x); return mix(hash(i), hash(i + 1.0), f * f * (3.0 - 2.0 * f)); }
         void main(){
@@ -161,7 +164,7 @@ export function createSun() {
           float edge = 1.0 + 0.22 * n + uFlare * 0.4;
           float flame = smoothstep(edge + 0.55, 1.0, r) * step(0.98, r);
           vec3 col = mix(vec3(1.0, 0.45, 0.1), vec3(1.0, 0.85, 0.5), smoothstep(1.4, 1.0, r));
-          gl_FragColor = vec4(col * flame * 0.9, 0.0);
+          gl_FragColor = vec4(col * flame * 0.9 * uAlpha, 0.0);
         }`,
       transparent: true,
       depthWrite: false,
@@ -171,7 +174,17 @@ export function createSun() {
     }),
   );
   group.add(corona);
-  return { group, uniforms: u, surface };
+  const halos: [THREE.Sprite | THREE.Mesh, number][] = [
+    [halo1, 0.85],
+    [halo2, 0.42],
+    [halo3, 0.9],
+    [spill, 0.35],
+  ];
+  function setAlpha(a: number) {
+    u.uAlpha.value = a;
+    for (const [h, base] of halos) ((h as THREE.Mesh).material as THREE.Material & { opacity: number }).opacity = base * a;
+  }
+  return { group, uniforms: u, surface, setAlpha };
 }
 
 /** Thin elliptical orbit line (a circle in the orbital plane). */

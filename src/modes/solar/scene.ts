@@ -78,6 +78,19 @@ export function createSolarScene(stage: Stage) {
     sun,
     dimmer,
     sky,
+    stars,
+    setAlpha(a: number) {
+      sun.setAlpha(a);
+      belt.uniforms.uAlpha.value = a;
+      for (const p of planets) (p.orbitLine.material as THREE.LineBasicMaterial).opacity = (p.data.orbit > 9 ? 0.14 : 0.2) * a;
+    },
+    /** Screen position (px) and radius (px) of a world point with a world radius. */
+    screenOfPoint(v: THREE.Vector3, radius: number) {
+      const dist = v.distanceTo(camera.position);
+      const s = v.clone().project(camera);
+      const pxPerUnit = stage.height / (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+      return { x: (s.x * 0.5 + 0.5) * stage.width, y: (1 - (s.y * 0.5 + 0.5)) * stage.height, r: radius * pxPerUnit };
+    },
     /** Advance orbits/spins. `heldIds` are skipped (their position is driven elsewhere). */
     update(dtMs: number, held: Set<PlanetId> = new Set()) {
       t += dtMs / 1000;

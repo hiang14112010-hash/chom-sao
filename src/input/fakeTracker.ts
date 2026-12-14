@@ -15,9 +15,22 @@ export type FakeScript =
   | 'showcase'
   | 'throw'
   | 'galaxy-reenter'
+  | 'solar-grab'
+  | 'solar-throw'
   | 'demo';
 
 const sway = (t: number, a: number, p: number) => Math.sin((t / 1000) * p) * a;
+
+/** A hand posed so its thumb–index pinch point sits at `at` (normalized). */
+function handAt(at: { x: number; y: number }, pose: 'open' | 'pinch', side: 'Left' | 'Right' = 'Right') {
+  const probe = poseHand({ x: 0.5, y: 0.5 }, 0.1, pose, side);
+  const px = (probe.lm[4].x + probe.lm[8].x) / 2;
+  const py = (probe.lm[4].y + probe.lm[8].y) / 2;
+  return poseHand({ x: 0.5 + at.x - px, y: 0.5 + at.y - py }, 0.1, pose, side);
+}
+/** Live planet positions published by the solar mode (tests only). */
+const planetAt = (id: string) => ((globalThis as any).__solarTargets?.[id] as { x: number; y: number }) ?? { x: 0.5, y: 0.45 };
+const captured: Record<string, { x: number; y: number }> = {};
 
 function scriptHands(script: string, t: number): Hand[] {
   switch (script) {
@@ -59,6 +72,28 @@ function scriptHands(script: string, t: number): Hand[] {
       const s = t / 1000;
       const pose = s < 1 ? 'open' : s < 2 ? 'victory' : s < 3.2 ? 'open' : s < 4.2 ? 'ily' : 'open';
       return [poseHand({ x: 0.4, y: 0.64 }, 0.1, pose as any, 'Right')];
+    }
+    case 'solar-grab': {
+      // hover over Earth, pinch it at 0.7 s, lift it toward the middle of the screen
+      if (t < 700) return [handAt({ x: planetAt('earth').x + 0.05, y: planetAt('earth').y + 0.03 }, 'open')];
+      if (!captured.grab || t < 733) captured.grab = planetAt('earth');
+      const k = Math.min(1, Math.max(0, (t - 1000) / 800));
+      const g = captured.grab;
+      return [handAt({ x: g.x + (0.5 - g.x) * k, y: g.y + (0.42 - g.y) * k }, 'pinch')];
+    }
+    case 'solar-throw': {
+      // pinch Earth, then fling it hard toward Mars and let go
+      if (t < 700) return [handAt({ x: planetAt('earth').x + 0.05, y: planetAt('earth').y + 0.03 }, 'open')];
+      if (!captured.throwFrom || t < 733) {
+        captured.throwFrom = planetAt('earth');
+        captured.throwTo = planetAt('mars');
+      }
+      const a = captured.throwFrom;
+      const b = captured.throwTo!;
+      if (t < 1100) return [handAt(a, 'pinch')];
+      const k = Math.min(1, (t - 1100) / 150);
+      const at = { x: a.x + (b.x - a.x) * 1.6 * k, y: a.y + (b.y - a.y) * 1.6 * k };
+      return [handAt(at, t < 1250 ? 'pinch' : 'open')];
     }
     case 'wave': {
       const x = 0.55 + Math.sin(t / 220) * 0.25;

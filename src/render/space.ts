@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 
 const BASE = (import.meta as any).env?.BASE_URL ?? './';
-const loader = new THREE.TextureLoader();
+const manager = new THREE.LoadingManager(() => {
+  if (typeof window !== 'undefined') (window as any).__texturesReady = true;
+});
+const loader = new THREE.TextureLoader(manager);
 const cache = new Map<string, THREE.Texture>();
 
 /** Load a texture from public/textures, cached. Colour maps are used as raw sRGB values. */

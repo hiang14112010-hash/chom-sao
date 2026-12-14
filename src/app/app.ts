@@ -10,6 +10,7 @@ import { createBurstDetector, createClapDetector, createTapDetector } from '../g
 import { createHoldSign } from '../gesture/holdSign';
 import { createMembraneMode } from '../modes/membrane';
 import { createGalaxyMode } from '../modes/galaxy';
+import { createSolarMode } from '../modes/solar';
 import { silentSfx, type ModeEvents, type ModeLayer, type SfxLike } from '../modes/mode';
 import type { Recorder } from '../record/recorder';
 import { createQuality, type QualityLevel } from '../perf/quality';
@@ -46,7 +47,7 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
 
   const modes: Record<ModeId, ModeLayer | null> = {
     membrane: createMembraneMode(stage, sfx, { initialEffect: opts.initialEffect }),
-    solar: null,
+    solar: createSolarMode(stage, sfx),
     galaxy: createGalaxyMode(stage, sfx),
   };
   for (const m of Object.values(modes)) if (m) stage.scene.add(m.object3d);
