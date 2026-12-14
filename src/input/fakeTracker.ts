@@ -27,12 +27,13 @@ function scriptHands(script: string, t: number): Hand[] {
     case 'fist':
       return [poseHand({ x: 0.4, y: 0.66 }, 0.11, 'fist', 'Right')];
     case 'two-hands-spread': {
-      // Hands start touching at the fingertips, then pull apart over 1.5 s.
+      // Fingertips start touching, then the hands pull apart over 1.5 s (fingers facing each other).
       const k = Math.min(1, t / 1500);
-      const gap = 0.02 + k * 0.26;
+      const ease = 1 - Math.pow(1 - k, 3);
+      const gap = 0.36 + ease * 0.34;
       return [
-        poseHand({ x: 0.5 - 0.1 - gap / 2, y: 0.58 }, 0.1, 'open', 'Left', 0.5),
-        poseHand({ x: 0.5 + 0.1 + gap / 2, y: 0.58 }, 0.1, 'open', 'Right', -0.5),
+        poseHand({ x: 0.5 - gap / 2, y: 0.6 + sway(t, 0.01, 2) }, 0.085, 'open', 'Left', 1.15),
+        poseHand({ x: 0.5 + gap / 2, y: 0.6 - sway(t, 0.01, 2) }, 0.085, 'open', 'Right', -1.15),
       ];
     }
     case 'wave': {

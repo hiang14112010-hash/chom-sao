@@ -1,4 +1,4 @@
-import type { Frame, ModeId } from '../types';
+import type { EffectId, Frame, ModeId } from '../types';
 import type { Stage } from '../render/stage';
 import { createStarHand } from '../render/starHand';
 import { createHoldRing } from '../render/holdRing';
@@ -6,37 +6,86 @@ import { MODE_HALO } from '../render/palette';
 import { createGlyphFlash } from '../render/glyphs';
 import { createModeMachine, createSignRouter } from './modeMachine';
 import { handSize, palmCenter, setAspect } from '../handMath';
+import { createBurstDetector, createClapDetector, createTapDetector } from '../gesture/actions';
+import { createHoldSign } from '../gesture/holdSign';
+import { createMembraneMode } from '../modes/membrane';
+import { silentSfx, type ModeEvents, type ModeLayer, type SfxLike } from '../modes/mode';
 
 export type FrameSource = { next(t: number): Frame };
 
 export interface AppOptions {
   initialMode?: ModeId;
+  initialEffect?: EffectId;
   /** Freeze the simulation at this many ms (tests): advances 33 ms per animation frame until reached. */
   freezeAt?: number | null;
   onFrame?: (frame: Frame, fps: number) => void;
+  sfx?: SfxLike;
 }
 
 /** Wires input → gestures → modes → render, and runs the animation loop. */
 export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = {}) {
+  const sfx = opts.sfx ?? silentSfx;
   const machine = createModeMachine(opts.initialMode ?? 'membrane');
   const router = createSignRouter(machine);
+  const tap = createTapDetector();
+  const clap = createClapDetector();
+  const burst = createBurstDetector();
+  const fistHold = createHoldSign({ label: 'Closed_Fist', holdMs: 1000 });
+
+  const modes: Record<ModeId, ModeLayer | null> = {
+    membrane: createMembraneMode(stage, sfx, { initialEffect: opts.initialEffect }),
+    dissolve: null,
+    galaxy: null,
+  };
+  for (const m of Object.values(modes)) if (m) stage.scene.add(m.object3d);
+
   const hands = createStarHand(stage);
   const ring = createHoldRing(stage);
+  const glyph = createGlyphFlash(stage);
   stage.addLayer(hands);
   stage.addLayer(ring);
-  const glyph = createGlyphFlash(stage);
   stage.addLayer(glyph);
 
   const tint = MODE_HALO[machine.state().mode].clone();
+  let lastMode = machine.state().mode;
 
   function step(t: number, dt: number) {
     setAspect(stage.width / stage.height);
     const frame = source.next(t);
     const r = router.update(frame);
     machine.tick(t);
-    if (r.switched && r.hand) glyph.play(r.switched, palmCenter(r.hand), handSize(r.hand) * stage.height * 1.35);
-    const { mode } = machine.state();
-    tint.lerp(MODE_HALO[mode], Math.min(1, dt / 250));
+    const st = machine.state();
+    if (r.switched && r.hand) {
+      glyph.play(r.switched, palmCenter(r.hand), handSize(r.hand) * stage.height * 1.35);
+      sfx.glyph();
+    }
+    if (st.mode !== lastMode) {
+      modes[lastMode]?.exit?.(frame);
+      modes[st.mode]?.enter?.(frame);
+      lastMode = st.mode;
+    }
+
+    const ev: ModeEvents = {};
+    const tp = tap.update(frame);
+    if (tp.tapped && tp.at) ev.tap = { at: tp.at };
+    if (clap.update(frame)) ev.clap = true;
+    const b = burst.update(frame);
+    if (b.burst && b.hand) ev.burst = { at: palmCenter(b.hand) };
+    if (fistHold.update(frame).fired) ev.fistHeld = true;
+
+    for (const id of Object.keys(modes) as ModeId[]) {
+      const m = modes[id];
+      if (!m) continue;
+      let p = id === st.mode ? 1 : 0;
+      if (st.transition) {
+        if (id === st.transition.to) p = st.transition.t;
+        else if (id === st.transition.from) p = 1 - st.transition.t;
+      }
+      m.setPresence(p);
+      m.update(frame, dt, id === st.mode ? ev : {});
+    }
+
+    tint.lerp(MODE_HALO[st.mode], Math.min(1, dt / 250));
     hands.setTint(tint);
     if (r.hand && r.progress > 0) {
       ring.setTint(MODE_HALO[r.target!]);
@@ -72,6 +121,7 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = 
 
   return {
     machine,
+    modes,
     start() {
       requestAnimationFrame(loop);
     },

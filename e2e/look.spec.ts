@@ -27,3 +27,8 @@ test('switching to galaxy flashes the spiral glyph', async ({ page }) => {
   await shoot(page, 'fake=ily-hold&at=1150');
   await expect(page).toHaveScreenshot('glyph-galaxy.png');
 });
+
+test('two hands pull a holo membrane', async ({ page }) => {
+  await shoot(page, 'fake=two-hands-spread&at=1300&fx=holo');
+  await expect(page).toHaveScreenshot('membrane-two-hands.png');
+});

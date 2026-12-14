@@ -4,7 +4,7 @@ import { createFakeBackground, createFakeTracker } from './input/fakeTracker';
 import type { Frame } from './types';
 import { createTracker } from './input/tracker';
 import { createApp } from './app/app';
-import type { ModeId } from './types';
+import type { EffectId, ModeId } from './types';
 
 const params = new URLSearchParams(location.search);
 const fake = params.get('fake');
@@ -55,6 +55,7 @@ async function boot() {
   const at = params.get('at');
   const app = createApp(stage, source, {
     initialMode: (params.get('mode') as ModeId) || 'membrane',
+    initialEffect: (params.get('fx') as EffectId) || undefined,
     freezeAt: at != null ? Number(at) : null,
     onFrame: debug
       ? (frame, fps) => {
