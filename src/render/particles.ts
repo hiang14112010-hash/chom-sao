@@ -266,7 +266,7 @@ export function createParticleField(stage: Stage, capacity = 40000, seed = 7): P
     tex.dispose();
   };
 
-  const api = {
+  const api: ParticleField & { debug(): unknown } = {
     debug: () => ({ gpu, posVar, velVar, group, active, renderUniforms }),
     object3d: group,
     capacity: N,
