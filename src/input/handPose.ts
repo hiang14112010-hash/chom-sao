@@ -70,7 +70,7 @@ export function poseHand(
     const ly = q.y + 0.55;
     const rx = lx * c - ly * s;
     const ry = lx * s + ly * c;
-    return { x: center.x + rx * size * aspect, y: center.y + ry * size };
+    return { x: center.x + (rx * size) / aspect, y: center.y + ry * size };
   });
   return { side, lm, depth: lm.map(() => 0), label: p.label, score: 0.95 };
 }

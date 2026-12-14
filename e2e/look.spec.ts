@@ -1,0 +1,24 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/** Open a fake script with the simulation clock frozen at `at` ms, then screenshot. */
+export async function shoot(page: Page, query: string, settleMs = 1500) {
+  await page.goto(`/?${query}`);
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  await page.waitForFunction(() => (window as any).__simDone === true, null, { timeout: 30_000 });
+  await page.waitForTimeout(settleMs > 0 ? 200 : 0);
+}
+
+test('victory hold renders ring and stars', async ({ page }) => {
+  await shoot(page, 'fake=victory-hold&at=470');
+  await expect(page).toHaveScreenshot('victory-hold.png');
+});
+
+test('open hand renders a constellation', async ({ page }) => {
+  await shoot(page, 'fake=open&at=300');
+  await expect(page).toHaveScreenshot('open-hand.png');
+});
+
+test('open hand in dissolve mode glows amber', async ({ page }) => {
+  await shoot(page, 'fake=open&at=300&mode=dissolve');
+  await expect(page).toHaveScreenshot('open-hand-dissolve.png');
+});

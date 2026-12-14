@@ -3,7 +3,8 @@ import { CameraError, cameraHelpText, startCamera } from './input/camera';
 import { createFakeBackground, createFakeTracker } from './input/fakeTracker';
 import type { Frame } from './types';
 import { createTracker } from './input/tracker';
-import { setAspect } from './handMath';
+import { createApp } from './app/app';
+import type { ModeId } from './types';
 
 const params = new URLSearchParams(location.search);
 const fake = params.get('fake');
@@ -51,21 +52,18 @@ async function boot() {
   }
   startEl.hidden = true;
   debugEl.hidden = !debug;
-  let last = performance.now();
-  let fpsAvg = 60;
-  const loop = (now: number) => {
-    const dt = Math.min(50, now - last);
-    last = now;
-    setAspect(stage.width / stage.height);
-    const frame = source.next(now);
-    stage.render(frame, dt);
-    if (debug) {
-      fpsAvg += (1000 / Math.max(1, dt) - fpsAvg) * 0.05;
-      debugEl.textContent = `fps ${fpsAvg.toFixed(0)}\n` + frame.hands.map((h) => `${h.side} ${h.label} ${h.score.toFixed(2)}`).join('\n');
-    }
-    requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
+  const at = params.get('at');
+  const app = createApp(stage, source, {
+    initialMode: (params.get('mode') as ModeId) || 'membrane',
+    freezeAt: at != null ? Number(at) : null,
+    onFrame: debug
+      ? (frame, fps) => {
+          debugEl.textContent =
+            `fps ${fps.toFixed(0)}\n` + frame.hands.map((h) => `${h.side} ${h.label} ${h.score.toFixed(2)}`).join('\n');
+        }
+      : undefined,
+  });
+  app.start();
 }
 
 goBtn.addEventListener('click', () => {
