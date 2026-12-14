@@ -11,6 +11,7 @@ export type FakeScript =
   | 'fist'
   | 'wave'
   | 'burst'
+  | 'record'
   | 'demo';
 
 const sway = (t: number, a: number, p: number) => Math.sin((t / 1000) * p) * a;
@@ -41,6 +42,11 @@ function scriptHands(script: string, t: number): Hand[] {
       // fist for 0.5 s, then burst open and hold
       const pose = t < 500 ? 'fist' : 'open';
       return [poseHand({ x: 0.3, y: 0.66 }, 0.1, pose, 'Right', -0.1)];
+    }
+    case 'record': {
+      // 👎 0–1.2 s starts the countdown (recording from ~4.2 s), 👎 again 6–7.2 s stops it
+      const down = t < 1200 || (t > 6000 && t < 7200);
+      return [poseHand({ x: 0.4, y: 0.62 }, 0.1, down ? 'thumbDown' : 'open', 'Right')];
     }
     case 'wave': {
       const x = 0.55 + Math.sin(t / 220) * 0.25;

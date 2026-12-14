@@ -113,3 +113,28 @@ body {
     animation: none;
   }
 }
+
+#save {
+  position: fixed;
+  left: 50%;
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 16px));
+  transform: translateX(-50%);
+  appearance: none;
+  border: 1px solid rgba(255, 214, 140, 0.6);
+  background: rgba(20, 16, 10, 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: #fff3d6;
+  font: 500 16px/1 'Be Vietnam Pro', system-ui, sans-serif;
+  padding: 14px 26px;
+  border-radius: 999px;
+  box-shadow: 0 8px 30px -10px rgba(0, 0, 0, 0.6);
+  animation: rise 0.35s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}

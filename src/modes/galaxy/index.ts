@@ -105,9 +105,28 @@ export function createGalaxyMode(
       presence = p;
       group.visible = p > 0.002;
     },
-    enter() {
+    enter(_frame, _from, seed) {
       setState('galaxy');
       scale = 0.15;
+      if (seed && seed.length >= 2) {
+        // stars rise out of whatever the last mode left behind and swirl into the palm
+        const vel = new Float32Array(seed.length);
+        for (let i = 0; i < seed.length; i += 2) {
+          const dx = seed[i] - center.x;
+          const dy = seed[i + 1] - center.y;
+          vel[i] = -dy * 1.6;
+          vel[i + 1] = dx * 1.6;
+        }
+        field.place(seed, vel);
+        placed = true;
+      }
+    },
+    exit() {
+      // the galaxy goes out with a Big Bang
+      field.burst(center, 900);
+      field.setTargets(null);
+      field.setForces({ noise: 90, damping: 0.975, spring: 0 });
+      setState('bang');
     },
     update(frame: Frame, dt: number, ev: ModeEvents) {
       if (!group.visible) return;

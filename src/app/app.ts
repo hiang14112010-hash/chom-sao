@@ -12,6 +12,7 @@ import { createMembraneMode } from '../modes/membrane';
 import { createDissolveMode } from '../modes/dissolve';
 import { createGalaxyMode } from '../modes/galaxy';
 import { silentSfx, type ModeEvents, type ModeLayer, type SfxLike } from '../modes/mode';
+import type { Recorder } from '../record/recorder';
 
 export type FrameSource = { next(t: number): Frame };
 
@@ -24,6 +25,7 @@ export interface AppOptions {
   sfx?: SfxLike;
   /** Called whenever the set of modes needing the person mask changes. */
   onNeedsMask?: (on: boolean) => void;
+  recorder?: Recorder | null;
 }
 
 /** Wires input → gestures → modes → render, and runs the animation loop. */
@@ -35,6 +37,9 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = 
   const clap = createClapDetector();
   const burst = createBurstDetector();
   const fistHold = createHoldSign({ label: 'Closed_Fist', holdMs: 1000 });
+  const thumbDown = createHoldSign({ label: 'Thumb_Down', holdMs: 1000 });
+  const rec = opts.recorder ?? null;
+  let recWas = 'idle';
 
   const modes: Record<ModeId, ModeLayer | null> = {
     membrane: createMembraneMode(stage, sfx, { initialEffect: opts.initialEffect }),
@@ -70,8 +75,10 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = 
       opts.onNeedsMask?.(maskOn);
     }
     if (st.mode !== lastMode) {
-      modes[lastMode]?.exit?.(frame);
-      modes[st.mode]?.enter?.(frame);
+      const from = modes[lastMode];
+      const seed = from?.seedPoints?.(frame) ?? null;
+      from?.exit?.(frame, st.mode);
+      modes[st.mode]?.enter?.(frame, lastMode, seed);
       lastMode = st.mode;
     }
 
@@ -93,6 +100,28 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = 
       }
       m.setPresence(p);
       m.update(frame, dt, id === st.mode ? ev : {});
+    }
+
+    // recording: 👎 held 1 s toggles; three stars climb the thumb during the countdown
+    if (rec) {
+      const td = thumbDown.update(frame);
+      if (td.fired) {
+        rec.toggle(t);
+        sfx.chime();
+      }
+      rec.tick(t);
+      hands.boost.fill(0);
+      const lit = rec.countdownLit();
+      for (let i = 0; i < lit; i++) {
+        hands.boost[2 + i] = 1;
+        hands.boost[21 + 2 + i] = 1;
+      }
+      if (rec.state() === 'recording' && recWas !== 'recording') {
+        const h = frame.hands[0];
+        if (h) glyph.play(st.mode, palmCenter(h), handSize(h) * stage.height * 1.6);
+        sfx.glyph();
+      }
+      recWas = rec.state();
     }
 
     tint.lerp(MODE_HALO[st.mode], Math.min(1, dt / 250));

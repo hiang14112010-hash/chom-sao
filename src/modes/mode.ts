@@ -15,10 +15,12 @@ export interface ModeLayer {
   /** 0..1, how present this mode is (cross-fades during transitions). */
   setPresence(p: number): void;
   update(frame: Frame, dt: number, ev: ModeEvents): void;
-  /** Called when the mode becomes the active one. */
-  enter?(frame: Frame): void;
+  /** Called when the mode becomes the active one. `seed` = px points to emerge from (transitions). */
+  enter?(frame: Frame, from: ModeId, seed?: Float32Array | null): void;
   /** Called when the mode stops being the active one. */
-  exit?(frame: Frame): void;
+  exit?(frame: Frame, to: ModeId): void;
+  /** Points (px pairs) this mode can hand to the next one as a starting shape. */
+  seedPoints?(frame: Frame): Float32Array | null;
 }
 
 export interface SfxLike {

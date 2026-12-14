@@ -170,8 +170,25 @@ export function createDissolveMode(
       presence = p;
       group.visible = p > 0.002 || erosion.amount() > 0;
     },
+    enter(_frame, from) {
+      if (from === 'membrane') {
+        // the torn film's shards hit the shoulders: they start to crumble
+        for (const x of [0.3, 0.5, 0.7]) erosion.wave({ x, y: 0.64 }, { x: 2.2, y: -0.4 }, 0.13);
+        sfx.crackle();
+      }
+    },
     exit() {
       erosion.reassemble();
+    },
+    seedPoints() {
+      // points on the person (from the mask) for the next mode to emerge from
+      if (!mask) return null;
+      const pts: number[] = [];
+      const { width: mw, height: mh, data } = mask;
+      for (let k = 0; k < data.length && pts.length < 8000; k += 3) {
+        if (data[k] > 0.5) pts.push(((k % mw) + 0.5) / mw * stage.width, (Math.floor(k / mw) + 0.5) / mh * stage.height);
+      }
+      return pts.length ? new Float32Array(pts) : null;
     },
     update(frame: Frame, dt: number, ev: ModeEvents) {
       if (!group.visible) return;

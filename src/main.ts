@@ -1,27 +1,32 @@
 import { Stage } from './render/stage';
 import { CameraError, cameraHelpText, startCamera } from './input/camera';
 import { createFakeBackground, createFakeTracker } from './input/fakeTracker';
-import type { Frame } from './types';
 import { createTracker } from './input/tracker';
 import { createApp } from './app/app';
-import type { EffectId, ModeId } from './types';
+import { createSfx } from './audio/sfx';
+import { browserRecorderDeps, createRecorder, saveFile } from './record/recorder';
+import type { EffectId, Frame, ModeId } from './types';
 
 const params = new URLSearchParams(location.search);
 const fake = params.get('fake');
 const debug = params.has('debug');
-const debugEl = document.getElementById('debug')!;
 
 const startEl = document.getElementById('start')!;
 const goBtn = document.getElementById('go') as HTMLButtonElement;
 const helpEl = document.getElementById('help')!;
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
+const recDot = document.getElementById('rec-dot')!;
+const saveBtn = document.getElementById('save') as HTMLButtonElement;
+const debugEl = document.getElementById('debug')!;
 
 type Source = { next(t: number): Frame };
 let setMask: (on: boolean) => void = () => {};
+const sfx = createSfx();
 
 async function boot() {
   goBtn.disabled = true;
   goBtn.textContent = 'Đang tải…';
+  sfx.resume(); // audio must be unlocked inside the tap
   const stage = new Stage(canvas);
   let source: Source;
   if (fake) {
@@ -52,6 +57,38 @@ async function boot() {
     source = { next: (t) => tracker.detect(t) };
     setMask = (on) => void tracker.setSegmentation(on);
   }
+
+  // Recording: canvas only, no sound. Saving needs a real tap on iPhone, so a button appears.
+  let pending: File | null = null;
+  const recorder = createRecorder(
+    browserRecorderDeps(canvas, (file) => {
+      pending = file;
+      saveBtn.hidden = false;
+    }),
+  );
+  saveBtn.addEventListener('click', async () => {
+    if (!pending) return;
+    const f = pending;
+    await saveFile(f);
+    if (pending === f) {
+      pending = null;
+      saveBtn.hidden = true;
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) recorder.onHidden();
+  });
+
+  // Double-tap anywhere toggles effect sounds.
+  let lastTap = 0;
+  canvas.addEventListener('pointerup', () => {
+    const now = performance.now();
+    if (now - lastTap < 320) {
+      sfx.toggleMute();
+      lastTap = 0;
+    } else lastTap = now;
+  });
+
   startEl.hidden = true;
   debugEl.hidden = !debug;
   const at = params.get('at');
@@ -60,12 +97,15 @@ async function boot() {
     initialEffect: (params.get('fx') as EffectId) || undefined,
     onNeedsMask: (on) => setMask(on),
     freezeAt: at != null ? Number(at) : null,
-    onFrame: debug
-      ? (frame, fps) => {
-          debugEl.textContent =
-            `fps ${fps.toFixed(0)}\n` + frame.hands.map((h) => `${h.side} ${h.label} ${h.score.toFixed(2)}`).join('\n');
-        }
-      : undefined,
+    sfx,
+    recorder,
+    onFrame: (frame, fps) => {
+      recDot.hidden = recorder.state() !== 'recording';
+      if (debug)
+        debugEl.textContent =
+          `fps ${fps.toFixed(0)}  ${app.machine.state().mode}\n` +
+          frame.hands.map((h) => `${h.side} ${h.label} ${h.score.toFixed(2)}`).join('\n');
+    },
   });
   app.start();
 }
@@ -74,6 +114,8 @@ goBtn.addEventListener('click', () => {
   boot().catch((e) => {
     helpEl.textContent = 'Có lỗi khi khởi động. Tải lại trang và thử lại.';
     helpEl.hidden = false;
+    goBtn.disabled = false;
+    goBtn.textContent = 'Bắt đầu';
     console.error(e);
   });
 });

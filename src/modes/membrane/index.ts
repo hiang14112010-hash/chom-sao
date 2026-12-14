@@ -154,6 +154,10 @@ export function createMembraneMode(
     exit() {
       if (filmShown > 0.2) tear();
     },
+    seedPoints() {
+      const p = cloth.positions();
+      return filmShown > 0.2 || shardsT >= 0 ? new Float32Array(p) : null;
+    },
     update(frame: Frame, dt: number, ev: ModeEvents) {
       u.uTime.value += dt / 1000;
       u.uRes.value.set(stage.width, stage.height);

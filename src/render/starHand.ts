@@ -14,8 +14,8 @@ const TIP = new Set<number>(FINGERTIPS);
 export function createStarHand(stage: Stage): Layer & {
   setTint(c: THREE.Color): void;
   setVisibility(v: number): void;
-  /** Extra brightness per fingertip, e.g. recording countdown on the thumb. */
-  tipBoost: Float32Array;
+  /** Extra size/brightness per landmark (hand*21 + index), e.g. the recording countdown on the thumb. */
+  boost: Float32Array;
 } {
   const group = new THREE.Group();
   const halo = { value: MODE_HALO.dissolve.clone() };
@@ -112,7 +112,7 @@ export function createStarHand(stage: Stage): Layer & {
   bones.renderOrder = 19;
 
   group.add(bones, stars);
-  const tipBoost = new Float32Array(MAX_HANDS * 5);
+  const boost = new Float32Array(MAX_HANDS * 21);
 
   // presence fades hands in and out so they never pop
   const presence = [0, 0];
@@ -120,7 +120,7 @@ export function createStarHand(stage: Stage): Layer & {
 
   return {
     object3d: group,
-    tipBoost,
+    boost,
     setTint(c) {
       halo.value.copy(c);
     },
@@ -149,9 +149,9 @@ export function createStarHand(stage: Stage): Layer & {
           sPos[k * 3] = lm[i].x * W;
           sPos[k * 3 + 1] = lm[i].y * H;
           const tip = TIP.has(i);
-          const boost = tip ? tipBoost[h * 5 + FINGERTIPS.indexOf(i as any)] : 0;
-          sSize[k] = (tip ? tipPx : tipPx * 0.42) * (1 + boost * 0.6);
-          sAlpha[k] = presence[h] * (tip ? 1 : 0.7);
+          const b = boost[k];
+          sSize[k] = (tip ? tipPx : tipPx * 0.42) * (1 + b * (tip ? 0.7 : 2.2));
+          sAlpha[k] = presence[h] * Math.min(1, (tip ? 1 : 0.7) + b);
         }
         for (let b = 0; b < HAND_CONNECTIONS.length; b++) {
           const o = (h * HAND_CONNECTIONS.length + b) * 4;
