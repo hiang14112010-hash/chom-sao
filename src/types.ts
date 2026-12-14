@@ -31,6 +31,8 @@ export interface Frame {
   t: number;
   hands: Hand[];
   mask?: PersonMask | null;
+  /** false = no new detection since the last frame (render runs faster than tracking). */
+  fresh?: boolean;
 }
 
 export type ModeId = 'membrane' | 'dissolve' | 'galaxy';

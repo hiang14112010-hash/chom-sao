@@ -3,7 +3,7 @@ import type { EffectId, Frame, Vec2 } from '../../types';
 import type { Stage } from '../../render/stage';
 import { createParticleField } from '../../render/particles';
 import { MODE_ACCENT } from '../../render/palette';
-import { createBoundary, isTorn, polygonArea, spanOf } from './geometry';
+import { createBoundary, createTearWatch, polygonArea, spanOf } from './geometry';
 import { createCloth } from './cloth';
 import { EFFECTS } from './effectList';
 import { EFFECTS_GLSL } from './effects';
@@ -105,7 +105,7 @@ export function createMembraneMode(
   let filmShown = 0;
   let current = startIdx;
   let switchT = 1;
-  let areaHist: { t: number; a: number }[] = [];
+  const tearWatch = createTearWatch();
   let lastKind: 'none' | 'one' | 'two' = 'none';
   let shardsT = -1;
 
@@ -136,6 +136,7 @@ export function createMembraneMode(
     shards.setOpacity(1);
     shardsT = 0;
     boundary.tear();
+    tearWatch.reset();
     filmShown = 0;
     cloth.reset();
     sfx.tear();
@@ -179,16 +180,11 @@ export function createMembraneMode(
         if (lastKind === 'none') cloth.reset();
         cloth.pin(px);
         filmShown += (1 - filmShown) * Math.min(1, dt / 140);
-        // tear detection
-        const area = polygonArea(b.pts);
-        areaHist.push({ t: frame.t, a: area });
-        areaHist = areaHist.filter((h) => frame.t - h.t <= 100);
-        const growth = areaHist.length > 1 && areaHist[0].a > 1e-5 ? area / areaHist[0].a : 1;
         const span = b.kind === 'two' ? spanOf(frame.hands) : 0;
-        if (b.kind === 'two' && isTorn(span, growth)) tear();
+        if (tearWatch.update(b.kind, polygonArea(b.pts), frame.t, span)) tear();
       } else {
         filmShown += (0 - filmShown) * Math.min(1, dt / 160);
-        areaHist = [];
+        tearWatch.update('none', 0, frame.t, 0);
       }
       lastKind = b.kind;
       cloth.step(dt);

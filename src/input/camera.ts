@@ -10,10 +10,7 @@ export async function startCamera(): Promise<HTMLVideoElement> {
   }
   let stream: MediaStream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
-    });
+    stream = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
   } catch (e) {
     const name = (e as DOMException)?.name;
     if (name === 'NotAllowedError' || name === 'SecurityError') throw new CameraError('denied', String(e));
@@ -33,3 +30,29 @@ export function cameraHelpText(reason: CameraError['reason']): string {
   if (reason === 'insecure') return 'Trang cần mở bằng đường dẫn https:// để dùng Camera. Mở lại bằng link https, rồi vào Cài đặt › Safari › Camera nếu vẫn bị chặn.';
   return 'Không tìm thấy Camera. Đóng các app khác đang dùng camera, rồi kiểm tra Cài đặt › Safari › Camera và tải lại trang.';
 }
+
+type TrackLike = { readyState: string; stop?: () => void };
+type StreamLike = { getVideoTracks(): TrackLike[]; getTracks?(): TrackLike[] };
+
+/** After the page comes back (lock / app switch): replay the video, or reopen the camera if iOS ended it. */
+export async function resumeCamera(
+  video: { paused: boolean; play(): Promise<void>; srcObject: unknown },
+  getUserMedia: () => Promise<StreamLike>,
+) {
+  const s = video.srcObject as StreamLike | null;
+  const ended = !s || s.getVideoTracks().every((t) => t.readyState === 'ended');
+  if (ended) {
+    s?.getTracks?.().forEach((t) => t.stop?.());
+    video.srcObject = await getUserMedia();
+  }
+  try {
+    await video.play();
+  } catch {
+    /* will retry on next visibility change */
+  }
+}
+
+export const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
+  audio: false,
+  video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
+};

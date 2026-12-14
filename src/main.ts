@@ -1,5 +1,5 @@
 import { Stage } from './render/stage';
-import { CameraError, cameraHelpText, startCamera } from './input/camera';
+import { CAMERA_CONSTRAINTS, CameraError, cameraHelpText, resumeCamera, startCamera } from './input/camera';
 import { createFakeBackground, createFakeTracker } from './input/fakeTracker';
 import { createTracker } from './input/tracker';
 import { createApp } from './app/app';
@@ -18,6 +18,7 @@ const canvas = document.getElementById('stage') as HTMLCanvasElement;
 const recDot = document.getElementById('rec-dot')!;
 const saveBtn = document.getElementById('save') as HTMLButtonElement;
 const debugEl = document.getElementById('debug')!;
+const overlay = document.getElementById('overlay') as HTMLCanvasElement;
 
 type Source = { next(t: number): Frame };
 let setMask: (on: boolean) => void = () => {};
@@ -46,6 +47,11 @@ async function boot() {
       return;
     }
     stage.setBackground(video, true);
+    // iOS may pause or end the camera after a lock / app switch: bring it back
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden)
+        void resumeCamera(video, () => navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS) as any);
+    });
     const u = stage.camUniforms;
     const tracker = await createTracker(
       video,
@@ -101,6 +107,7 @@ async function boot() {
     freezeAt: at != null ? Number(at) : null,
     sfx,
     recorder,
+    overlay,
     onQuality: (q) => setSegEvery(q.segEvery),
     onFrame: (frame, fps) => {
       recDot.hidden = recorder.state() !== 'recording';
@@ -110,6 +117,7 @@ async function boot() {
           frame.hands.map((h) => `${h.side} ${h.label} ${h.score.toFixed(2)}`).join('\n');
     },
   });
+  if (fake) (window as any).__app = app;
   app.start();
 }
 

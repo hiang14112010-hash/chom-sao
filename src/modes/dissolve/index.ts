@@ -211,7 +211,7 @@ export function createDissolveMode(
           erosion.reassemble();
           sfx.chime();
         }
-        for (const h of frame.hands) {
+        for (const h of frame.fresh === false ? [] : frame.hands) {
           const prev = prevHands.get(h.side);
           if (prev && frame.t > prev.t) {
             const v = waveVelocity(prev.h, h, frame.t - prev.t);

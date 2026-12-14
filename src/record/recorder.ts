@@ -42,6 +42,19 @@ export function createRecorder(deps: RecorderDeps) {
   let chunks: Blob[] = [];
 
   function begin() {
+    try {
+      start();
+    } catch (e) {
+      // MediaRecorder can refuse even after isTypeSupported said yes: stay usable, record nothing
+      console.error(e);
+      stream?.getTracks().forEach((t) => t.stop());
+      stream = null;
+      rec = null;
+      state = 'idle';
+    }
+  }
+
+  function start() {
     if (!mime) return;
     stream = deps.captureStream();
     for (const t of stream.getAudioTracks()) stream.removeTrack(t);

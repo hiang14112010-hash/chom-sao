@@ -47,6 +47,30 @@ export function isTorn(spanInHandSizes: number, areaGrowthPer100ms: number): boo
   return spanInHandSizes > TEAR_SPAN || areaGrowthPer100ms > TEAR_GROWTH;
 }
 
+/**
+ * Watches the film for tearing. Area growth is only compared within the same film kind:
+ * the jump when a second hand joins (one → two) is not a stretch.
+ */
+export function createTearWatch() {
+  let hist: { t: number; a: number }[] = [];
+  let lastKind: BoundaryKind = 'none';
+  return {
+    update(kind: BoundaryKind, area: number, t: number, span: number): boolean {
+      if (kind !== lastKind) hist = [];
+      lastKind = kind;
+      if (kind === 'none') return false;
+      hist.push({ t, a: area });
+      while (hist.length && t - hist[0].t > 100) hist.shift();
+      const growth = hist.length > 1 && hist[0].a > 1e-5 ? area / hist[0].a : 1;
+      return kind === 'two' && isTorn(span, growth);
+    },
+    reset() {
+      hist = [];
+      lastKind = 'none';
+    },
+  };
+}
+
 export function spanOf(hands: Hand[]): number {
   if (hands.length < 2) return 0;
   const s = (handSize(hands[0]) + handSize(hands[1])) / 2;

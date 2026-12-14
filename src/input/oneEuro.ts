@@ -37,6 +37,16 @@ export function createHandSmoother() {
   const filters = new Map<string, OneEuro[]>();
   return {
     smooth(hands: Hand[], t: number): Hand[] {
+      // MediaPipe sometimes labels both hands the same; then name them by screen position
+      // (selfie view: the left hand is on the left) so each keeps its own filters.
+      if (hands.length === 2 && hands[0].side === hands[1].side) {
+        const ax = hands[0].lm[0].x;
+        const bx = hands[1].lm[0].x;
+        hands = [
+          { ...hands[0], side: ax <= bx ? 'Left' : 'Right' },
+          { ...hands[1], side: ax <= bx ? 'Right' : 'Left' },
+        ];
+      }
       const seen = new Set<string>();
       const out = hands.map((h) => {
         seen.add(h.side);

@@ -56,8 +56,8 @@ export async function createTracker(
   return {
     /** Returns the latest frame; runs detection at most every DETECT_INTERVAL_MS. */
     detect(t: number): Frame {
-      if (t - lastDetect < DETECT_INTERVAL_MS || video.readyState < 2) return { ...last, t };
-      if (video.currentTime === lastVideoTime) return { ...last, t };
+      if (t - lastDetect < DETECT_INTERVAL_MS || video.readyState < 2) return { ...last, t, fresh: false };
+      if (video.currentTime === lastVideoTime) return { ...last, t, fresh: false };
       lastVideoTime = video.currentTime;
       lastDetect = t;
       n++;
@@ -72,7 +72,7 @@ export async function createTracker(
         }
         res.close();
       }
-      last = { t, hands, mask: segOn ? mask : null };
+      last = { t, hands, mask: segOn ? mask : null, fresh: true };
       return last;
     },
     async setSegmentation(on: boolean) {

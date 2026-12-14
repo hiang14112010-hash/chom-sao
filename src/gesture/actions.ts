@@ -35,6 +35,7 @@ export function createClapDetector() {
   let armed = true;
   return {
     update(f: Frame): boolean {
+      if (f.fresh === false) return false; // repeated detection: no new motion to measure
       if (f.hands.length < 2) {
         prev = null;
         return false;

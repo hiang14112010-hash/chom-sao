@@ -13,6 +13,8 @@ export type FakeScript =
   | 'burst'
   | 'record'
   | 'showcase'
+  | 'throw'
+  | 'galaxy-reenter'
   | 'demo';
 
 const sway = (t: number, a: number, p: number) => Math.sin((t / 1000) * p) * a;
@@ -48,6 +50,15 @@ function scriptHands(script: string, t: number): Hand[] {
       // 👎 0–1.2 s starts the countdown (recording from ~4.2 s), 👎 again 6–7.2 s stops it
       const down = t < 1200 || (t > 6000 && t < 7200);
       return [poseHand({ x: 0.4, y: 0.62 }, 0.1, down ? 'thumbDown' : 'open', 'Right')];
+    }
+    case 'throw':
+      if (t >= 500 && t < 540) throw new Error('fake tracker failure');
+      return [poseHand({ x: 0.4, y: 0.62 }, 0.1, 'open', 'Right')];
+    case 'galaxy-reenter': {
+      // galaxy → (✌️) dissolve → (🤟) galaxy again, then an open palm
+      const s = t / 1000;
+      const pose = s < 1 ? 'open' : s < 2 ? 'victory' : s < 3.2 ? 'open' : s < 4.2 ? 'ily' : 'open';
+      return [poseHand({ x: 0.4, y: 0.64 }, 0.1, pose as any, 'Right')];
     }
     case 'wave': {
       const x = 0.55 + Math.sin(t / 220) * 0.25;

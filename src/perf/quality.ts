@@ -16,7 +16,8 @@ export const LEVELS: QualityLevel[] = [
 
 const WINDOW_MS = 2000;
 const SLOW_AVG_MS = 18;
-const FAST_FRAME_MS = 14;
+const FAST_FRAME_MS = 20; // a 60 Hz frame is 16.7 ms; anything above ~1.2× that is a hitch
+const IGNORE_DT_MS = 250; // e.g. the first frame after returning from background
 const RECOVER_MS = 8000;
 
 /** Watches frame times; steps quality down when sustained slow, back up after a long calm. */
@@ -36,6 +37,7 @@ export function createQuality(levels = LEVELS) {
 
   return {
     sample(dtMs: number, tMs: number) {
+      if (dtMs > IGNORE_DT_MS) return;
       samples.push({ t: tMs, dt: dtMs });
       while (samples.length && samples[0].t < tMs - WINDOW_MS) samples.shift();
       if (dtMs > FAST_FRAME_MS) lastSlow = tMs;

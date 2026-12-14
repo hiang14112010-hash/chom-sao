@@ -22,7 +22,7 @@ export function createGalaxyMode(
   stage: Stage,
   sfx: SfxLike,
   capacity = 40000,
-): ModeLayer & { field: ParticleField; state(): GState } {
+): ModeLayer & { field: ParticleField; state(): GState; targetsOn(): boolean } {
   const group = new THREE.Group();
   const field = createParticleField(stage, capacity, 19);
   const UNIT = 100; // targets are laid out at radius 100 px, scaled by the transform
@@ -90,6 +90,12 @@ export function createGalaxyMode(
   let handSeen = 0;
   let lastHand: Hand | null = null;
   let placed = false;
+  let targetsOn = true;
+  const restoreGalaxy = () => {
+    field.setTargets(galaxyTargets(field.capacity, { x: 0, y: 0 }, UNIT, 0, 0), 1);
+    field.setForces({ noise: 0, damping: 0.86, spring: 55 });
+    targetsOn = true;
+  };
 
   const setState = (s: GState) => {
     state = s;
@@ -101,11 +107,14 @@ export function createGalaxyMode(
     object3d: group,
     field,
     state: () => state,
+    targetsOn: () => targetsOn,
     setPresence(p) {
       presence = p;
       group.visible = p > 0.002;
     },
     enter(_frame, _from, seed) {
+      // always start from a real spiral, even if the last exit's Big Bang never finished
+      restoreGalaxy();
       setState('galaxy');
       scale = 0.15;
       if (seed && seed.length >= 2) {
@@ -125,6 +134,7 @@ export function createGalaxyMode(
       // the galaxy goes out with a Big Bang
       field.burst(center, 900);
       field.setTargets(null);
+      targetsOn = false;
       field.setForces({ noise: 90, damping: 0.975, spring: 0 });
       setState('bang');
     },
@@ -163,6 +173,7 @@ export function createGalaxyMode(
           setState('bang');
           field.burst(center, 950);
           field.setTargets(null);
+      targetsOn = false;
           field.setForces({ noise: 90, damping: 0.975, spring: 0 });
           sfx.crackle();
         } else if (state === 'collapsing' && stateT >= COLLAPSE_MS) setState('blackhole');
@@ -172,8 +183,7 @@ export function createGalaxyMode(
         }
       }
       if (state === 'bang' && stateT >= BANG_MS) {
-        field.setTargets(galaxyTargets(field.capacity, { x: 0, y: 0 }, UNIT, 0, 0), 1);
-        field.setForces({ noise: 0, damping: 0.86, spring: 55 });
+        restoreGalaxy();
         scale = 0.1;
         setState('galaxy');
       }

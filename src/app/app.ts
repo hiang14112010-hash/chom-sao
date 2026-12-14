@@ -28,12 +28,14 @@ export interface AppOptions {
   /** Called whenever the set of modes needing the person mask changes. */
   onNeedsMask?: (on: boolean) => void;
   recorder?: Recorder | null;
+  /** 2D canvas above the stage for performer-only feedback (not recorded). */
+  overlay: HTMLCanvasElement;
   /** Quality level changed (e.g. to slow down segmentation). */
   onQuality?: (q: QualityLevel) => void;
 }
 
 /** Wires input → gestures → modes → render, and runs the animation loop. */
-export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = {}) {
+export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
   const sfx = opts.sfx ?? silentSfx;
   const machine = createModeMachine(opts.initialMode ?? 'membrane');
   const router = createSignRouter(machine);
@@ -53,7 +55,8 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = 
   for (const m of Object.values(modes)) if (m) stage.scene.add(m.object3d);
 
   const hands = createStarHand(stage);
-  const ring = createHoldRing(stage);
+  const ring = createHoldRing(stage, opts.overlay);
+  if (typeof window !== 'undefined') (window as any).__ringInScene = false;
   const glyph = createGlyphFlash(stage);
   stage.addLayer(hands);
   stage.addLayer(ring);
@@ -160,6 +163,15 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = 
   let last = performance.now();
   let fps = 60;
   const loop = (now: number) => {
+    // schedule first: one bad frame (a tracker or recorder hiccup) must never stop the loop
+    requestAnimationFrame(loop);
+    try {
+      tick(now);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+  const tick = (now: number) => {
     const realDt = now - last;
     let dt = Math.min(50, realDt);
     last = now;
@@ -184,7 +196,6 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions = 
     }
     const frame = step(t, dt);
     opts.onFrame?.(frame, fps);
-    requestAnimationFrame(loop);
   };
 
   return {
