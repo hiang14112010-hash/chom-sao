@@ -151,3 +151,40 @@ export function createStarfield(count = 2600, radius = 60) {
   pts.renderOrder = -80;
   return { points: pts, uniforms: u };
 }
+
+/**
+ * The shared space background for Solar System and Galaxy: darkened camera, Milky Way and
+ * crisp stars, drawn as the first 3D pass with a wide lens. `setAmount(a)`: a = camera darkening
+ * (0 = off, 0.8 = full space).
+ */
+export function createBackdrop(stage: { width: number; height: number; renderer: THREE.WebGLRenderer; addPass(s: THREE.Scene, c: THREE.Camera, v?: () => boolean): void }) {
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(80, 1, 0.1, 200);
+  const dimmer = createDimmer();
+  const sky = createSky();
+  const stars = createStarfield();
+  scene.add(dimmer.mesh, sky.mesh, stars.points);
+  let amount = 0;
+  stage.addPass(scene, cam, () => amount > 0.002);
+  let t = 0;
+  return {
+    setAmount(a: number) {
+      amount = a;
+      dimmer.uniforms.uAmount.value = a;
+      const k = Math.min(1, a / 0.8);
+      sky.uniforms.uAlpha.value = k;
+      stars.uniforms.uAlpha.value = k;
+    },
+    /** Follow a scene camera's orientation so the sky turns with it. */
+    update(dtMs: number, orient?: THREE.Quaternion) {
+      t += dtMs / 1000;
+      cam.aspect = stage.width / stage.height;
+      cam.updateProjectionMatrix();
+      if (orient) cam.quaternion.copy(orient);
+      sky.mesh.rotation.y = t * 0.004;
+      stars.points.rotation.y = t * 0.004;
+      stars.uniforms.uTime.value = t;
+      stars.uniforms.uDpr.value = stage.renderer.getPixelRatio();
+    },
+  };
+}

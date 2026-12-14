@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Frame, Hand, Vec2 } from '../../types';
 import { CAM_UV_GLSL, type Stage } from '../../render/stage';
-import { createDimmer, createSky, createStarfield, glowSprite } from '../../render/space';
+import { glowSprite } from '../../render/space';
 import { handSize, palmCenter } from '../../handMath';
 import { palmTilt } from './shape';
 import { createAccretionDisk, createGalaxy3D } from './galaxy3d';
@@ -21,14 +21,6 @@ const DIM = 0.8;
  * bursting the fist open sets off a Big Bang and a new galaxy forms.
  */
 export function createGalaxyMode(stage: Stage, sfx: SfxLike, count = 60000) {
-  // ---- backdrop pass: darkened camera + Milky Way + stars ----
-  const backdrop = new THREE.Scene();
-  const skyCam = new THREE.PerspectiveCamera(80, 1, 0.1, 200);
-  const dimmer = createDimmer();
-  const sky = createSky();
-  const stars = createStarfield();
-  backdrop.add(dimmer.mesh, sky.mesh, stars.points);
-
   // ---- galaxy pass ----
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
@@ -90,7 +82,6 @@ export function createGalaxyMode(stage: Stage, sfx: SfxLike, count = 60000) {
   scene.add(lens);
 
   let presence = 0;
-  stage.addPass(backdrop, skyCam, () => presence > 0.002);
   stage.addPass(scene, camera, () => presence > 0.002);
 
   let state: GState = 'galaxy';
@@ -103,6 +94,7 @@ export function createGalaxyMode(stage: Stage, sfx: SfxLike, count = 60000) {
   let squash = 1;
   let roll = 0;
   let seen = 0;
+  let tScale = 1;
 
   const setState = (s: GState) => {
     state = s;
@@ -110,9 +102,8 @@ export function createGalaxyMode(stage: Stage, sfx: SfxLike, count = 60000) {
   };
 
   function frameCamera() {
-    camera.aspect = skyCam.aspect = stage.width / stage.height;
+    camera.aspect = stage.width / stage.height;
     camera.updateProjectionMatrix();
-    skyCam.updateProjectionMatrix();
   }
 
   function worldAt(px: Vec2, dist: number) {
@@ -127,11 +118,11 @@ export function createGalaxyMode(stage: Stage, sfx: SfxLike, count = 60000) {
     state: () => state,
     targetsOn: () => state === 'galaxy' || state === 'collapsing' || state === 'blackhole',
     setCount: (n) => galaxy.setCount(n),
+    setScale(k) {
+      tScale = k;
+    },
     setPresence(p) {
       presence = p;
-      dimmer.uniforms.uAmount.value = DIM * p;
-      sky.uniforms.uAlpha.value = p;
-      stars.uniforms.uAlpha.value = p;
     },
     enter() {
       setState('galaxy');
@@ -148,8 +139,6 @@ export function createGalaxyMode(stage: Stage, sfx: SfxLike, count = 60000) {
       t += dt / 1000;
       stateT += dt;
       frameCamera();
-      stars.uniforms.uTime.value = t;
-      stars.uniforms.uDpr.value = stage.renderer.getPixelRatio();
       galaxy.uniforms.uTime.value = t;
       disk.uniforms.uTime.value = t;
       lu.uTime.value = t;
@@ -224,12 +213,12 @@ export function createGalaxyMode(stage: Stage, sfx: SfxLike, count = 60000) {
       // place on the palm
       const w = worldAt(center, DIST);
       mount.position.copy(w);
-      mount.scale.setScalar((radiusPx / pxPerUnitAt(DIST)) * scale);
+      mount.scale.setScalar((radiusPx / pxPerUnitAt(DIST)) * scale * tScale);
       const incl = Math.acos(Math.max(0.28, Math.min(1, squash)));
       mount.rotation.set(Math.PI / 2 - incl, 0, -roll, 'ZXY');
       spinner.rotation.y = spin;
       const pxScale = pxPerUnitAt(1);
-      u.uScalePx.value = pxScale * stage.renderer.getPixelRatio() * (radiusPx / pxPerUnitAt(DIST)) * scale;
+      u.uScalePx.value = pxScale * stage.renderer.getPixelRatio() * (radiusPx / pxPerUnitAt(DIST)) * scale * tScale;
       disk.uniforms.uScalePx.value = u.uScalePx.value;
       // as it collapses the galaxy's light drains into the hole; the disk and lens take over
       u.uAlpha.value = presence * Math.max(seen, 0.2) * (1 - u.uCollapse.value * 0.92);

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { Stage } from '../../render/stage';
-import { createDimmer, createSky, createStarfield } from '../../render/space';
 import { PLANETS, orbitPosition, type PlanetData, type PlanetId } from './data';
 import { createBelt, createOrbit, createPlanet, createSun } from './bodies';
 import type { Vec2 } from '../../types';
@@ -23,17 +22,9 @@ export interface PlanetNode {
 export function createSolarScene(stage: Stage) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, stage.width / stage.height, 0.1, 400);
-  // backdrop (darkened camera + sky) is its own scene, drawn first, with a wide lens so the
-  // Milky Way isn't magnified into blobs
-  const backdrop = new THREE.Scene();
-  const skyCam = new THREE.PerspectiveCamera(80, stage.width / stage.height, 0.1, 200);
   const root = new THREE.Group();
   scene.add(root);
 
-  const dimmer = createDimmer();
-  const sky = createSky();
-  const stars = createStarfield();
-  backdrop.add(dimmer.mesh, sky.mesh, stars.points);
 
   const sun = createSun();
   root.add(sun.group);
@@ -52,8 +43,6 @@ export function createSolarScene(stage: Stage) {
   /** Frame the system: fit the inner system + Jupiter across the portrait width; outer orbits run off the edges. */
   function frame() {
     camera.aspect = stage.width / stage.height;
-    skyCam.aspect = camera.aspect;
-    skyCam.updateProjectionMatrix();
     const halfW = 8.4; // world half-width that must fit horizontally
     const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(FOV) / 2) * camera.aspect);
     const dist = halfW / Math.tan(hfov / 2);
@@ -70,15 +59,10 @@ export function createSolarScene(stage: Stage) {
   return {
     scene,
     camera,
-    backdrop,
-    skyCam,
     root,
     planets,
     byId,
     sun,
-    dimmer,
-    sky,
-    stars,
     setAlpha(a: number) {
       sun.setAlpha(a);
       belt.uniforms.uAlpha.value = a;
@@ -104,11 +88,6 @@ export function createSolarScene(stage: Stage) {
         const o = orbitPosition(p.data, t, p.phase);
         p.node.holder.position.set(o.x, 0, o.z);
       }
-      sky.mesh.rotation.y = t * 0.004;
-      stars.points.rotation.y = t * 0.004;
-      stars.uniforms.uTime.value = t;
-      stars.uniforms.uDpr.value = stage.renderer.getPixelRatio();
-      skyCam.quaternion.copy(camera.quaternion);
     },
     time: () => t,
     /** Screen position (px) and on-screen radius (px) of a planet. */

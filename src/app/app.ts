@@ -11,6 +11,8 @@ import { createHoldSign } from '../gesture/holdSign';
 import { createMembraneMode } from '../modes/membrane';
 import { createGalaxyMode } from '../modes/galaxy';
 import { createSolarMode } from '../modes/solar';
+import { createBackdrop } from '../render/space';
+import { createWarp, SPACE_DIM, transitionCurves } from '../render/warp';
 import { silentSfx, type ModeEvents, type ModeLayer, type SfxLike } from '../modes/mode';
 import type { Recorder } from '../record/recorder';
 import { createQuality, type QualityLevel } from '../perf/quality';
@@ -45,6 +47,8 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
   const rec = opts.recorder ?? null;
   let recWas = 'idle';
 
+  // the space background must be the first 3D pass, before the modes add theirs
+  const backdrop = createBackdrop(stage);
   const modes: Record<ModeId, ModeLayer | null> = {
     membrane: createMembraneMode(stage, sfx, { initialEffect: opts.initialEffect }),
     solar: createSolarMode(stage, sfx),
@@ -59,6 +63,8 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
   stage.addLayer(hands);
   stage.addLayer(ring);
   stage.addLayer(glyph);
+  const warp = createWarp(stage);
+  stage.addLayer(warp);
 
   const tint = MODE_HALO[machine.state().mode].clone();
   let lastMode = machine.state().mode;
@@ -89,17 +95,29 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
     if (b.burst && b.hand) ev.burst = { at: palmCenter(b.hand) };
     if (fistHold.update(frame).fired) ev.fistHeld = true;
 
+    const tr = st.transition;
+    const c = tr ? transitionCurves(tr.t, tr.from, tr.to) : null;
     for (const id of Object.keys(modes) as ModeId[]) {
       const m = modes[id];
       if (!m) continue;
       let p = id === st.mode ? 1 : 0;
-      if (st.transition) {
-        if (id === st.transition.to) p = st.transition.t;
-        else if (id === st.transition.from) p = 1 - st.transition.t;
+      let k = 1;
+      if (tr && c) {
+        if (id === tr.to) {
+          p = c.presTo;
+          k = c.scaleTo;
+        } else if (id === tr.from) {
+          p = c.presFrom;
+          k = c.scaleFrom;
+        }
       }
       m.setPresence(p);
+      m.setScale?.(k);
       m.update(frame, dt, id === st.mode ? ev : {});
     }
+    backdrop.setAmount(c ? c.spaceDim : st.mode === 'membrane' ? 0 : SPACE_DIM);
+    backdrop.update(dt);
+    warp.set(c ? c.warp : 0, c ? c.warpDir : 1, { x: 0.5, y: 0.5 });
 
     // recording: 👎 held 1 s toggles; three stars climb the thumb during the countdown
     if (rec) {

@@ -31,7 +31,6 @@ type Return = { id: PlanetId; from: THREE.Vector3; fromScale: number; start: num
 export function createSolarMode(stage: Stage, sfx: SfxLike) {
   const solar = createSolarScene(stage);
   let presence = 0;
-  stage.addPass(solar.backdrop, solar.skyCam, () => presence > 0.002);
   stage.addPass(solar.scene, solar.camera, () => presence > 0.002);
 
   const group = new THREE.Group(); // 2D (ortho) effects on top: HUD, flashes, shockwaves
@@ -106,9 +105,6 @@ export function createSolarMode(stage: Stage, sfx: SfxLike) {
   const tmp = new THREE.Vector3();
 
   function setFade(p: number) {
-    solar.dimmer.uniforms.uAmount.value = 0.8 * p;
-    solar.sky.uniforms.uAlpha.value = p;
-    solar.stars.uniforms.uAlpha.value = p;
     solar.setAlpha(p);
   }
 
@@ -149,6 +145,9 @@ export function createSolarMode(stage: Stage, sfx: SfxLike) {
         out[p.data.id] = { x: s.x / stage.width, y: s.y / stage.height };
       }
       return out;
+    },
+    setScale(k) {
+      solar.root.scale.setScalar(k);
     },
     setPresence(p) {
       presence = p;

@@ -14,6 +14,8 @@ export interface ModeLayer {
   object3d: THREE.Object3D;
   /** 0..1, how present this mode is (cross-fades during transitions). */
   setPresence(p: number): void;
+  /** Transition zoom (1 = normal). */
+  setScale?(k: number): void;
   update(frame: Frame, dt: number, ev: ModeEvents): void;
   /** Called when the mode becomes the active one. `seed` = px points to emerge from (transitions). */
   enter?(frame: Frame, from: ModeId, seed?: Float32Array | null): void;

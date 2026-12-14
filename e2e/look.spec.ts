@@ -30,3 +30,8 @@ test('fist collapses the galaxy into a black hole', async ({ page }) => {
   await shoot(page, 'fake=fist&at=1500&mode=galaxy');
   await expect(page).toHaveScreenshot('galaxy-blackhole.png');
 });
+
+test('membrane to solar transition shows warp streaks', async ({ page }) => {
+  await shoot(page, 'fake=demo&at=3150');
+  await expect(page).toHaveScreenshot('transition-membrane-solar.png', { maxDiffPixelRatio: 0.04 });
+});
