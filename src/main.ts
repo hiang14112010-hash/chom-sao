@@ -7,6 +7,8 @@ import { createSfx } from './audio/sfx';
 import { browserRecorderDeps, createRecorder, saveFile } from './record/recorder';
 import type { EffectId, Frame, ModeId } from './types';
 import '@fontsource/anton/400.css';
+import { initBunnyPicker } from './ui/bunnyPicker';
+import { createMediaStore } from './modes/bunny/media';
 
 const params = new URLSearchParams(location.search);
 const fake = params.get('fake');
@@ -22,6 +24,20 @@ const debugEl = document.getElementById('debug')!;
 const overlay = document.getElementById('overlay') as HTMLCanvasElement;
 
 type Source = { next(t: number): Frame };
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const picker = initBunnyPicker(
+  {
+    pick: $('pick-bunny'),
+    file: $('bunny-file'),
+    caption: $('caption-input'),
+    crop: $('crop'),
+    stage: $('crop-stage'),
+    box: $('crop-box'),
+    size: $('crop-size'),
+    done: $('crop-done'),
+  },
+  createMediaStore(),
+);
 const sfx = createSfx();
 
 async function boot() {
@@ -115,12 +131,20 @@ async function boot() {
     },
   });
   const cap = fake ? params.get('caption') : null;
-  if (cap) app.bunny.setCaption(cap);
+  app.bunny.setCaption(cap || picker.caption());
+  // the user's own bunny, if one was chosen (a video that refuses to play keeps the placeholder)
+  const chosen = await picker.media();
+  if (chosen) {
+    let ok = true;
+    if (chosen.el instanceof HTMLVideoElement) ok = await chosen.el.play().then(() => true, () => false);
+    if (ok) app.bunny.setMedia(chosen.el, chosen.crop);
+  }
   if (fake) (window as any).__app = app;
   app.start();
 }
 
 goBtn.addEventListener('click', () => {
+  picker.prime(); // inside the tap: iPhone only starts video playback from a user gesture
   boot().catch((e) => {
     helpEl.textContent = 'Có lỗi khi khởi động. Tải lại trang và thử lại.';
     helpEl.hidden = false;

@@ -1,12 +1,13 @@
 import { test, expect } from '@playwright/test';
 
-test('start screen shows single start button', async ({ page }) => {
+test('start screen: one start button plus the bunny picker', async ({ page }) => {
   await page.goto('/');
   const buttons = page.locator('button:visible');
   await expect(buttons).toHaveCount(1);
   await expect(buttons.first()).toHaveText('Bắt đầu');
-  const visibleText = (await page.locator('body').innerText()).trim();
-  expect(visibleText).toBe('Bắt đầu');
+  await expect(page.locator('#pick-bunny')).toContainText('Chọn thỏ');
+  await expect(page.locator('#caption-input')).toHaveValue('Celebrating 1 billion listeners');
+  await expect(page.locator('#crop')).toBeHidden();
 });
 
 test('fake mode renders background after start', async ({ page }) => {

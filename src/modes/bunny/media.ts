@@ -82,7 +82,14 @@ export function createMediaStore(
       try {
         const d = await db();
         if (!d) return;
-        await req(d.transaction(STORE, 'readwrite').objectStore(STORE).put({ blob, type }, 'media'));
+        const tx = d.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put({ blob, type }, 'media');
+        await new Promise<void>((ok, bad) => {
+          tx.oncomplete = () => ok();
+          tx.onerror = () => bad(tx.error);
+          tx.onabort = () => bad(tx.error);
+        });
+        d.close(); // an open connection would block deleting / upgrading the database
       } catch {
         /* private mode, quota: keep working for this session */
       }
@@ -92,6 +99,7 @@ export function createMediaStore(
         const d = await db();
         if (!d) return null;
         const v = await req(d.transaction(STORE, 'readonly').objectStore(STORE).get('media'));
+        d.close();
         return v && v.blob ? (v as { blob: Blob; type: string }) : null;
       } catch {
         return null;

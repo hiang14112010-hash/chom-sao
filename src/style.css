@@ -147,3 +147,90 @@ body {
     transform: translate(-50%, 12px);
   }
 }
+
+/* ---- bunny picker ---- */
+#bunny-opts {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(320px, 86vw);
+}
+.chip {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 143, 208, 0.5);
+  background: rgba(255, 143, 208, 0.08);
+  color: #ffe3f2;
+  font: 500 15px/1.2 'Be Vietnam Pro', system-ui, sans-serif;
+  cursor: pointer;
+}
+.chip input {
+  display: none;
+}
+#caption-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font: 400 15px/1.2 'Be Vietnam Pro', system-ui, sans-serif;
+  text-align: center;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#bunny-opts .note {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 12px;
+  text-align: center;
+}
+#crop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: 14px;
+  padding: 20px 16px 28px;
+  background: #000;
+}
+#crop[hidden] {
+  display: none;
+}
+#crop-stage {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
+#crop-stage > img,
+#crop-stage > video {
+  position: absolute;
+  pointer-events: none;
+}
+#crop-box {
+  position: absolute;
+  z-index: 1;
+  border: 2px solid #ff8fd0;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+  border-radius: 4px;
+  touch-action: none;
+  cursor: move;
+}
+#crop-size {
+  width: 100%;
+  accent-color: #ff8fd0;
+}
+#crop-done {
+  justify-self: center;
+  padding: 12px 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 143, 208, 0.6);
+  background: rgba(255, 143, 208, 0.15);
+  color: #fff;
+  font: 500 16px/1 'Be Vietnam Pro', system-ui, sans-serif;
+}

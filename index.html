@@ -13,7 +13,17 @@
   <canvas id="overlay" aria-hidden="true"></canvas>
   <div id="start">
     <button id="go" type="button">Bắt đầu</button>
+    <div id="bunny-opts">
+      <label id="pick-bunny" class="chip">🐰 <span>Chọn thỏ (ảnh/video)</span><input id="bunny-file" type="file" accept="image/*,video/*"></label>
+      <input id="caption-input" type="text" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Dòng chữ ở chế độ Thỏ">
+      <p class="note">Ảnh/video chỉ nằm trong máy mày, không gửi đi đâu.</p>
+    </div>
     <p id="help" hidden></p>
+  </div>
+  <div id="crop" hidden>
+    <div id="crop-stage"><div id="crop-box"></div></div>
+    <input id="crop-size" type="range" min="20" max="100" value="100" aria-label="Cỡ khung">
+    <button id="crop-done" type="button">Xong</button>
   </div>
   <div id="rec-dot" hidden></div>
   <button id="save" type="button" hidden>Lưu video</button>

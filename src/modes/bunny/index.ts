@@ -52,8 +52,10 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
   let box: TileBox | null = null;
 
   let lastMedia: [BunnyMedia, Crop | null] | null = null;
+  let source: 'placeholder' | 'image' | 'video' = 'placeholder';
   function setMedia(el: BunnyMedia, crop: Crop | null) {
     lastMedia = [el, crop];
+    source = el instanceof HTMLVideoElement ? 'video' : 'image';
     src.uMap.value?.dispose();
     isVideo = el instanceof HTMLVideoElement;
     let texture: THREE.Texture;
@@ -83,6 +85,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     src.uCrop.value = cropToUv(crop ?? defaultCrop(w, h), w, h);
   }
   setMedia(placeholderCanvas(), null);
+  source = 'placeholder';
 
   /** Halve the picture step by step (each step averages 2×2 pixels) down to ≤ 512 px: smooths
    *  printed halftone dots and keeps iPhone under its texture limit. The last step lands on `max`. */
@@ -227,7 +230,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     setGrid(n: number): void;
     setCaption(s: string): void;
     refreshCaption(): void;
-    state(): { color: number; mode: SwarmMode; row: boolean; tile: TileBox | null; dotsInTile: boolean; caption: string; confetti: number };
+    state(): { color: number; mode: SwarmMode; row: boolean; tile: TileBox | null; dotsInTile: boolean; caption: string; confetti: number; source: string };
   } = {
     id: 'bunny',
     object3d: group,
@@ -264,7 +267,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
             break;
           }
       }
-      return { color: colorIdx, mode, row: rowOn, tile: box, dotsInTile: inside, caption: caption.text(), confetti: confetti.count() };
+      return { color: colorIdx, mode, row: rowOn, tile: box, dotsInTile: inside, caption: caption.text(), confetti: confetti.count(), source };
     },
   };
   return layer;
