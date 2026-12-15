@@ -12,6 +12,11 @@ export const POSES: Record<string, { ext: Extension; label: GestureLabel; thumbD
   thumbDown: { ext: [1, 0, 0, 0, 0], label: 'Thumb_Down', thumbDown: true },
   /** thumb tip pressed on the index tip, other fingers relaxed open */
   pinch: { ext: [1, 0.85, 0.7, 0.65, 0.6], label: 'None' },
+  thumbUp: { ext: [1, 0, 0, 0, 0], label: 'Thumb_Up' },
+  /** 👌 thumb tip on the index tip, middle/ring/pinky straight */
+  ok: { ext: [1, 0.85, 1, 1, 1], label: 'None' },
+  /** 🤙 thumb and pinky out */
+  shaka: { ext: [1, 0, 0, 0, 1], label: 'None' },
 };
 
 // Hand-local canonical geometry for a right hand seen palm-on, wrist at origin, fingers up (−y).
@@ -74,6 +79,6 @@ export function poseHand(
     const ry = lx * s + ly * c;
     return { x: center.x + (rx * size) / aspect, y: center.y + ry * size };
   });
-  if (pose === 'pinch') lm[4] = { x: lm[8].x + 0.002, y: lm[8].y + 0.003 };
+  if (pose === 'pinch' || pose === 'ok') lm[4] = { x: lm[8].x + 0.002, y: lm[8].y + 0.003 };
   return { side, lm, depth: lm.map(() => 0), label: p.label, score: 0.95 };
 }
