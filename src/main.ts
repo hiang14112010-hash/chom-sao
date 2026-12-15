@@ -24,6 +24,11 @@ const debugEl = document.getElementById('debug')!;
 const overlay = document.getElementById('overlay') as HTMLCanvasElement;
 
 type Source = { next(t: number): Frame };
+/** ?mode= for tests and links; the old galaxy mode became bunny, anything else falls back to membrane. */
+function modeParam(m: string | null): ModeId {
+  if (m === 'galaxy') return 'bunny';
+  return m === 'solar' || m === 'bunny' || m === 'membrane' ? m : 'membrane';
+}
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const picker = initBunnyPicker(
   {
@@ -116,7 +121,7 @@ async function boot() {
   debugEl.hidden = !debug;
   const at = params.get('at');
   const app = createApp(stage, source, {
-    initialMode: (params.get('mode') as ModeId) || 'membrane',
+    initialMode: modeParam(params.get('mode')),
     initialEffect: (params.get('fx') as EffectId) || undefined,
     freezeAt: at != null ? Number(at) : null,
     sfx,
