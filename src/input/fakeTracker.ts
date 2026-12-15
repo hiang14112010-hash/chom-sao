@@ -114,7 +114,7 @@ function scriptHands(script: string, t: number): Hand[] {
       return [poseHand({ x, y: 0.55 }, 0.1, 'open', 'Right')];
     }
     case 'showcase': {
-      // tour for preview videos: membrane (two hands) → ✌️ solar (grab Earth, throw it) → 🤟 bunny
+      // tour for preview videos: membrane (two hands) → ✌️ solar (grab Earth, throw it) → 🤟 bunny (colour signs, sweep, five tiles)
       const s = t / 1000;
       const L = (x: number, y: number, pose: any, rot = 0) => poseHand({ x, y }, 0.085, pose, 'Left', rot);
       const R = (x: number, y: number, pose: any, rot = 0) => poseHand({ x, y }, 0.085, pose, 'Right', rot);
@@ -143,9 +143,23 @@ function scriptHands(script: string, t: number): Hand[] {
       }
       if (s < 11.4) return [handAt({ x: 0.5 + (to.x - 0.5) * 1.5, y: 0.5 + (to.y - 0.5) * 1.5 }, 'open')];
       if (s < 12.6) return [R(0.4, 0.68, 'ily')];
-      if (s < 15.4) return [R(0.4 + Math.sin(s * 0.8) * 0.05, 0.64, 'open', -0.1)];
-      if (s < 17.6) return [R(0.42, 0.64, 'fist')];
-      return [R(0.42, 0.64, 'open')];
+      // bunny: colour signs, a fast sweep that breaks the tile, stillness, then five tiles
+      if (s < 14.2) return [R(0.42, 0.72, 'open', -0.1)];
+      if (s < 15.4) return [R(0.42, 0.72, 'thumbUp', -0.05)];
+      if (s < 16.6) return [R(0.42, 0.72, 'ok', -0.05)];
+      if (s < 17.8) return [R(0.42, 0.72, 'shaka', -0.05)];
+      if (s < 18.6) return [R(0.42, 0.72, 'ily', -0.05)];
+      if (s < 20.6) {
+        const k = Math.min(1, Math.max(0, (s - 18.8) / 0.3));
+        const back = Math.min(1, Math.max(0, (s - 19.6) / 0.8));
+        return [R(0.42 + 0.3 * k - 0.3 * back * back, 0.72, 'ily', -0.05)];
+      }
+      if (s < 23) {
+        const k = Math.min(1, (s - 20.6) / 1.2);
+        const gap = 0.3 + (1 - Math.pow(1 - k, 3)) * 0.4;
+        return [L(0.5 - gap / 2, 0.7, 'open', 1.15), R(0.5 + gap / 2, 0.7, 'open', -1.15)];
+      }
+      return [R(0.42, 0.72, 'open', -0.1)];
     }
     case 'demo': {
       // A slow loop through the signs: open 0-2s, victory 2-3.5s, open, ily, open, pointing.

@@ -19,9 +19,13 @@ Web hiệu ứng tay cho iPhone: tay thành chòm sao, ba chế độ **Màng ·
 
 **Hệ Mặt Trời**: chụm ngón cái + trỏ vào một hành tinh để nhặt lên — hành tinh to ra, bám tay, hiện thông số. Vung tay rồi thả để ném: đập vào hành tinh khác thì nổ tung, lao vào Mặt Trời thì bị nuốt; 3 giây sau hành tinh mọc lại. Thả nhẹ thì nó bay về quỹ đạo.
 
-**Thỏ**: xoè tay có thiên hà xoay trên lòng bàn tay, nghiêng theo tay. Nắm lại thành hố đen. Bung tay ra thì nổ Big Bang.
+**Thỏ**: ô vuông in chấm (kiểu bìa album) nổi trên tay, nhún nhảy theo nhịp, có dòng chữ và confetti. Mỗi cử chỉ một màu: 🖐 xanh lá · 👍 trắng · 🤟 hồng · 👌 xanh dương · 🤙 vàng. Di tay nhanh thì ô vỡ thành hạt bay theo đầu ngón; đứng yên nửa giây thì ghép lại. ✊ thu hạt thành quả cầu. Dang hai tay xoè ra: 5 ô 5 màu xếp hàng.
+
+Ở màn hình bắt đầu: **Chọn thỏ** để lấy ảnh hoặc video thỏ của mày (kéo khung vuông ôm con thỏ, bấm Xong), và sửa dòng chữ. Ảnh/video chỉ lưu trong trình duyệt trên máy mày, web không gửi đi đâu và không chứa sẵn ảnh nào. Chọn video thì thỏ chuyển động đúng như clip.
 
 **Icon trên mặt**: Màng — kính visor ánh cầu vồng; Hệ Mặt Trời — vương miện hành tinh tí hon; Thỏ — tàn nhang là các vì sao, sao băng ngang trán.
+
+Font chữ Anton (SIL Open Font License).
 
 Quay xong bấm **Lưu video**, chọn "Lưu video" để vào app Ảnh. Video không có tiếng.
 
