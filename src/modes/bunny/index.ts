@@ -108,7 +108,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     const W = stage.width;
     const H = stage.height;
     const h = frame.hands[0];
-    if (!h) return { cx: W / 2, cy: H * 0.4 + Math.sin(t * 0.8) * 8, side: W * 0.7 };
+    if (!h) return { cx: W / 2, cy: H * 0.68 + Math.sin(t * 0.8) * 8, side: W * 0.6 }; // below the face
     const hs = handSize(h) * H;
     const side = Math.min(W * 0.8, Math.max(W * 0.35, 3 * hs));
     const p = px(palmCenter(h));
