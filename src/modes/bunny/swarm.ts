@@ -59,11 +59,15 @@ export function createSwarm(grid: number) {
   let g = grid;
   let pos = new Float32Array(g * g * 2);
   let vel = new Float32Array(g * g * 2);
+  // Seeds depend only on the index, including the largest orbit offset (+11).
+  const seedsFor = (n: number) => Float64Array.from({ length: n * n + 11 }, (_, i) => hash(i));
+  let seeds = seedsFor(g);
   let time = 0;
   let fresh = true;
 
   function resize(n: number) {
     g = n;
+    if (seeds.length < g * g + 11) seeds = seedsFor(g);
     pos = new Float32Array(g * g * 2);
     vel = new Float32Array(g * g * 2);
     fresh = true;
@@ -94,32 +98,37 @@ export function createSwarm(grid: number) {
       }
       const useTips = mode === 'tips' && tips.length >= 5;
       const useBall = mode === 'ball' && ball;
-      let left = dt / 1000;
-      while (left > 0) {
-        const h = Math.min(0.016, left);
-        left -= h;
-        for (let i = 0; i < n; i++) {
-          const col = i % g;
-          const r = hash(i);
-          let tx: number;
-          let ty: number;
-          let w: number; // spring angular frequency (rad/s)
-          if (useBall) {
-            const a = r * 6.283 + time * (2 + r * 2);
-            const rad = hash(i + 7) * 0.035 * tile.side;
-            tx = ball!.x + Math.cos(a) * rad;
-            ty = ball!.y + Math.sin(a) * rad;
-            w = 6 + r * 4;
-          } else if (useTips) {
-            const tip = tips[Math.min(4, Math.floor((col / g) * 5))];
-            const a = r * 6.283 + time * (1.5 + hash(i + 3) * 2.5) * (r < 0.5 ? 1 : -1);
-            const rad = 6 + hash(i + 11) * 22;
-            tx = tip.x + Math.cos(a) * rad;
-            ty = tip.y + Math.sin(a) * rad;
-            w = 5 + r * 5;
-          } else {
-            tx = tile.cx + ((col + 0.5) / g - 0.5) * tile.side;
-            ty = tile.cy + ((Math.floor(i / g) + 0.5) / g - 0.5) * tile.side;
+      if (dt <= 0) return;
+      // Each spring is independent. Its orbit target stays fixed for all substeps.
+      for (let i = 0; i < n; i++) {
+        const col = i % g;
+        const r = seeds[i];
+        let tx: number;
+        let ty: number;
+        let w: number; // spring angular frequency (rad/s)
+        if (useBall) {
+          const a = r * 6.283 + time * (2 + r * 2);
+          const rad = seeds[i + 7] * 0.035 * tile.side;
+          tx = ball!.x + Math.cos(a) * rad;
+          ty = ball!.y + Math.sin(a) * rad;
+          w = 6 + r * 4;
+        } else if (useTips) {
+          const tip = tips[Math.min(4, Math.floor((col / g) * 5))];
+          const a = r * 6.283 + time * (1.5 + seeds[i + 3] * 2.5) * (r < 0.5 ? 1 : -1);
+          const rad = 6 + seeds[i + 11] * 22;
+          tx = tip.x + Math.cos(a) * rad;
+          ty = tip.y + Math.sin(a) * rad;
+          w = 5 + r * 5;
+        } else {
+          tx = tile.cx + ((col + 0.5) / g - 0.5) * tile.side;
+          ty = tile.cy + ((Math.floor(i / g) + 0.5) / g - 0.5) * tile.side;
+          w = 7 + r * 4;
+        }
+        let left = dt / 1000;
+        while (left > 0) {
+          const h = Math.min(0.016, left);
+          left -= h;
+          if (!useBall && !useTips) {
             // far away: soft, varied springs (streams flowing home); near home: one stiff spring
             // for every dot so the grid stays crisp while the tile follows the hand
             const near = Math.abs(tx - pos[i * 2]) + Math.abs(ty - pos[i * 2 + 1]) < tile.side * 0.08;

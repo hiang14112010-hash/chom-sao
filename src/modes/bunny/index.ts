@@ -48,12 +48,14 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
   let fly = 0;
   let rowAmt = 0;
   let rowOn = false;
+  let broken: 'tile' | 'broken' = 'tile';
   let mode: SwarmMode = 'tile';
   let box: TileBox | null = null;
 
   let lastMedia: [BunnyMedia, Crop | null] | null = null;
   const vcan = document.createElement('canvas');
   const vctx = vcan.getContext('2d')!;
+  let decodedTime = -1;
   let videoCrop: Crop | null = null;
   let source: 'placeholder' | 'image' | 'video' = 'placeholder';
   function setMedia(el: BunnyMedia, crop: Crop | null) {
@@ -67,6 +69,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     if (isVideo) {
       // only the cropped square, drawn small each frame: a 4K clip would otherwise be uploaded
       // whole every frame (and alias under the dots)
+      decodedTime = -1;
       videoCrop = crop;
       vcan.width = vcan.height = Math.min(512, 2 * grid);
       texture = new THREE.CanvasTexture(vcan);
@@ -93,9 +96,14 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
   function drawVideo() {
     const v = lastMedia?.[0] as HTMLVideoElement;
     if (!v || v.readyState < 2 || !v.videoWidth) return;
+    // Playback time may advance between decoded frames. Prefer the actual
+    // frame counter and support browsers without playback quality metrics.
+    const stamp = v.getVideoPlaybackQuality?.().totalVideoFrames || v.currentTime;
+    if (stamp === decodedTime) return;
     const c = videoCrop ?? defaultCrop(v.videoWidth, v.videoHeight);
     const side = c.s * Math.min(v.videoWidth, v.videoHeight);
     vctx.drawImage(v, c.x * v.videoWidth, c.y * v.videoHeight, side, side, 0, 0, vcan.width, vcan.height);
+    decodedTime = stamp;
     src.uMap.value!.needsUpdate = true;
   }
   setMedia(placeholderCanvas(), null);
@@ -173,7 +181,8 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
       hands[0].label === 'Open_Palm' &&
       hands[1].label === 'Open_Palm' &&
       dist(palmCenter(hands[0]), palmCenter(hands[1])) > 0.2;
-    const broken = watch.update(h && !rowOn ? palmCenter(h) : null, frame.t);
+    // A repeated camera sample is not a new zero-speed observation.
+    if (frame.fresh !== false) broken = watch.update(h && !rowOn ? palmCenter(h) : null, frame.t);
 
     const goal = tileTarget(frame);
     if (!box) box = { ...goal };
@@ -213,6 +222,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     tile.u.uFly.value = fly;
     tile.u.uColor.value.copy(color);
     tile.u.uAlpha.value = presence * (1 - rowAmt);
+    tile.points.visible = tile.u.uAlpha.value > 0.001;
 
     if (rowAmt > 0.005 && hands.length >= 2) {
       const a = px(palmCenter(hands[0]));
@@ -266,6 +276,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     enter() {
       swarm.reset();
       watch.reset();
+      broken = 'tile';
       fly = 0;
       box = null;
     },

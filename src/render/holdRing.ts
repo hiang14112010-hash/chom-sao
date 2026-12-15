@@ -50,6 +50,7 @@ export function createHoldRing(stage: Stage, overlay: HTMLCanvasElement): Layer 
   }
 
   function draw() {
+    if (!drawn && shown < 0.01) return;
     fit();
     ctx.clearRect(0, 0, stage.width, stage.height);
     drawn = false;

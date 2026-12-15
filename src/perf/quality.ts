@@ -6,13 +6,13 @@ export interface QualityLevel {
   bunnyGrid: number; // bunny tile is bunnyGrid × bunnyGrid dots
 }
 
-/** Order: particle counts (debris, belt, bunny grid) → resolution → trails. Smoothness first. */
+/** Ease fill rate first, then alternate geometry and resolution adjustments. */
 export const LEVELS: QualityLevel[] = [
   { particles: 40000, dprCap: 2, trails: true, beltRocks: 700, bunnyGrid: 72 },
-  { particles: 40000, dprCap: 2, trails: true, beltRocks: 700, bunnyGrid: 72 },
-  { particles: 24000, dprCap: 2, trails: true, beltRocks: 400, bunnyGrid: 64 },
+  { particles: 40000, dprCap: 1.75, trails: true, beltRocks: 700, bunnyGrid: 72 },
+  { particles: 24000, dprCap: 1.75, trails: true, beltRocks: 400, bunnyGrid: 64 },
   { particles: 24000, dprCap: 1.5, trails: true, beltRocks: 400, bunnyGrid: 64 },
-  { particles: 16000, dprCap: 1.5, trails: false, beltRocks: 250, bunnyGrid: 48 },
+  { particles: 16000, dprCap: 1.25, trails: false, beltRocks: 250, bunnyGrid: 48 },
 ];
 
 const WINDOW_MS = 2000;
