@@ -1,6 +1,5 @@
 import type { EffectId, Frame, ModeId } from '../types';
 import type { Stage } from '../render/stage';
-import { createStarHand } from '../render/starHand';
 import { createHoldRing } from '../render/holdRing';
 import { MODE_HALO } from '../render/palette';
 import { createGlyphFlash } from '../render/glyphs';
@@ -13,7 +12,6 @@ import { createBunnyMode } from '../modes/bunny';
 import { createSolarMode } from '../modes/solar';
 import { createBackdrop, setTextureUploader } from '../render/space';
 import { createWarp, SPACE_DIM, transitionCurves } from '../render/warp';
-import { createFaceIcons } from '../face/icons';
 import { silentSfx, type ModeEvents, type ModeLayer, type SfxLike } from '../modes/mode';
 import type { Recorder } from '../record/recorder';
 import { createQuality, type QualityLevel } from '../perf/quality';
@@ -58,22 +56,18 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
   };
   for (const m of Object.values(modes)) if (m) stage.scene.add(m.object3d);
 
-  const hands = createStarHand(stage);
+  // no hand skeleton and no face icons: the user wants only the effects
   const ring = createHoldRing(stage, opts.overlay);
   if (typeof window !== 'undefined') (window as any).__ringInScene = false;
   const glyph = createGlyphFlash(stage);
-  stage.addLayer(hands);
   stage.addLayer(ring);
   stage.addLayer(glyph);
   const warp = createWarp(stage);
   stage.addLayer(warp);
-  const faceIcons = createFaceIcons(stage);
-  stage.addLayer(faceIcons);
 
   setTextureUploader((t) => stage.renderer.initTexture(t));
   stage.prewarm();
 
-  const tint = MODE_HALO[machine.state().mode].clone();
   let lastMode = machine.state().mode;
 
   function step(t: number, dt: number) {
@@ -104,7 +98,6 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
 
     const tr = st.transition;
     const c = tr ? transitionCurves(tr.t, tr.from, tr.to) : null;
-    const weights: Record<ModeId, number> = { membrane: 0, solar: 0, bunny: 0 };
     for (const id of Object.keys(modes) as ModeId[]) {
       const m = modes[id];
       if (!m) continue;
@@ -120,11 +113,9 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
         }
       }
       m.setPresence(p);
-      weights[id] = p;
       m.setScale?.(k);
       m.update(frame, dt, id === st.mode ? ev : {});
     }
-    faceIcons.setMode(st.mode, weights);
     backdrop.setAmount(c ? c.spaceDim : st.mode === 'membrane' ? 0 : SPACE_DIM);
     backdrop.update(dt);
     warp.set(c ? c.warp : 0, c ? c.warpDir : 1, { x: 0.5, y: 0.5 });
@@ -137,12 +128,6 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
         sfx.chime();
       }
       rec.tick(t);
-      hands.boost.fill(0);
-      const lit = rec.countdownLit();
-      for (let i = 0; i < lit; i++) {
-        hands.boost[2 + i] = 1;
-        hands.boost[21 + 2 + i] = 1;
-      }
       if (rec.state() === 'recording' && recWas !== 'recording') {
         const h = frame.hands[0];
         if (h) glyph.play(st.mode, palmCenter(h), handSize(h) * stage.height * 1.6);
@@ -151,9 +136,12 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
       recWas = rec.state();
     }
 
-    tint.lerp(MODE_HALO[st.mode], Math.min(1, dt / 250));
-    hands.setTint(tint);
-    if (r.hand && r.progress > 0) {
+    if (rec && rec.state() === 'countdown' && frame.hands[0]) {
+      // countdown on the performer-only ring (not recorded): fills over the 3 seconds
+      const h = frame.hands[0];
+      ring.setTint(MODE_HALO[st.mode]);
+      ring.set(Math.min(1, (rec.countdownLit() + 1) / 3), palmCenter(h), handSize(h) * 1.6);
+    } else if (r.hand && r.progress > 0) {
       ring.setTint(MODE_HALO[r.target!]);
       ring.set(r.progress, palmCenter(r.hand), handSize(r.hand) * 1.6);
     } else ring.set(0, null, 0);

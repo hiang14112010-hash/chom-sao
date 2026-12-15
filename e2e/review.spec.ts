@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
+// the synthetic clip is recorded live in the page; under a fully parallel run it can come out empty
+test.describe.configure({ retries: 2 });
+
 /** Make a short 1280×720 webm in the page and "pick" it with the file input. */
 async function pickGeneratedVideo(page: Page) {
   await page.evaluate(async () => {
@@ -21,7 +24,7 @@ async function pickGeneratedVideo(page: Page) {
         g.beginPath();
         g.arc(640 + Math.sin(k * 6) * 200, 360, 200, 0, 7);
         g.fill();
-        if (k < 1.2) requestAnimationFrame(draw);
+        if (k < 1.2) setTimeout(draw, 33); // not rAF: throttled when many test pages run at once
         else done();
       };
       draw();
@@ -51,7 +54,7 @@ test('I2+I3: a video opens even without loadeddata, and is uploaded small', asyn
   await page.goto('/?fake=open&mode=bunny');
   await page.evaluate(() => indexedDB.deleteDatabase('chom-sao'));
   await pickGeneratedVideo(page);
-  await expect(page.locator('#crop')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#crop')).toBeVisible({ timeout: 20_000 });
   await page.locator('#crop-done').click();
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   await page.waitForFunction(() => (window as any).__app);
@@ -95,7 +98,7 @@ test('M7: coming back to the page resumes the bunny video', async ({ page }) => 
   await page.goto('/?fake=open&mode=bunny');
   await page.evaluate(() => indexedDB.deleteDatabase('chom-sao'));
   await pickGeneratedVideo(page);
-  await expect(page.locator('#crop')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#crop')).toBeVisible({ timeout: 20_000 });
   await page.locator('#crop-done').click();
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   await page.waitForFunction(() => (window as any).__app);

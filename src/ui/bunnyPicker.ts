@@ -41,7 +41,7 @@ async function open(blob: Blob, type: string): Promise<Media | null> {
     const ok = await new Promise<boolean>((res) => {
       v.addEventListener('loadedmetadata', () => res(v.videoWidth > 0), { once: true });
       v.addEventListener('error', () => res(false), { once: true });
-      setTimeout(() => res(v.videoWidth > 0), 5000);
+      setTimeout(() => res(v.videoWidth > 0), 15000); // long clips on a busy phone can be slow; broken files fail fast via 'error'
       v.src = url;
       v.load();
       v.play().catch(() => {});

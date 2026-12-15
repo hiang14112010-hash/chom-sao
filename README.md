@@ -1,6 +1,6 @@
 # Chòm Sao
 
-Web hiệu ứng tay cho iPhone: tay thành chòm sao, ba chế độ **Màng · Hệ Mặt Trời · Thỏ**, icon trên mặt, quay video ngay trong web.
+Web hiệu ứng tay cho iPhone: ba chế độ **Màng · Hệ Mặt Trời · Thỏ**, quay video ngay trong web.
 
 ## Dùng
 
@@ -23,7 +23,6 @@ Web hiệu ứng tay cho iPhone: tay thành chòm sao, ba chế độ **Màng ·
 
 Ở màn hình bắt đầu: **Chọn thỏ** để lấy ảnh hoặc video thỏ của mày (kéo khung vuông ôm con thỏ, bấm Xong), và sửa dòng chữ. Ảnh/video chỉ lưu trong trình duyệt trên máy mày, web không gửi đi đâu và không chứa sẵn ảnh nào. Chọn video thì thỏ chuyển động đúng như clip.
 
-**Icon trên mặt**: Màng — kính visor ánh cầu vồng; Hệ Mặt Trời — vương miện hành tinh tí hon; Thỏ — tàn nhang là các vì sao, sao băng ngang trán.
 
 Font chữ Anton (SIL Open Font License).
 
