@@ -5,10 +5,10 @@ import { dist, handSize, palmCenter } from '../../handMath';
 import type { ModeLayer, SfxLike } from '../mode';
 import { createColorPicker, MEMBER_COLORS } from './colorSign';
 import { createBreakWatch, createSwarm, type SwarmMode, type TileBox } from './swarm';
-import { DEFAULT_CAPTION, defaultCrop, fitTexSize, imagePan, placeholderCanvas, type Crop } from './media';
+import { DEFAULT_CAPTION, defaultCrop, imagePan, placeholderCanvas, type Crop } from './media';
 import { createCaption } from './caption';
 import { createConfetti } from './confetti';
-import { createDotTile, createHalftoneSource, cropToUv } from './tile';
+import { createDotTile, createHalftoneSource } from './tile';
 import { createSparkles } from './sparkles';
 
 const TIPS = [4, 8, 12, 16, 20];
@@ -32,6 +32,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
   const caption = createCaption();
   caption.setText(DEFAULT_CAPTION);
   const confetti = createConfetti();
+  group.add(tile.image, ...row.map((r) => r.image));
   group.add(confetti.points, ...row.map((r) => r.points), tile.points, caption.mesh, sparkles.points);
   [tile.points, sparkles.points, ...row.map((r) => r.points)].forEach((o) => (o.renderOrder = 20));
 
@@ -64,32 +65,30 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     src.uMap.value?.dispose();
     isVideo = el instanceof HTMLVideoElement;
     let texture: THREE.Texture;
-    let w: number;
-    let h: number;
     if (isVideo) {
       // only the cropped square, drawn small each frame: a 4K clip would otherwise be uploaded
       // whole every frame (and alias under the dots)
       decodedTime = -1;
       videoCrop = crop;
-      vcan.width = vcan.height = Math.min(512, 2 * grid);
+      vcan.width = vcan.height = 384;
       texture = new THREE.CanvasTexture(vcan);
-      w = 1;
-      h = 1;
     } else {
       const iw = el instanceof HTMLImageElement ? el.naturalWidth : el.width;
       const ih = el instanceof HTMLImageElement ? el.naturalHeight : el.height;
-      // ~2 texels per dot across the crop: averages away a printed cover's own halftone
+      // Crop before downsampling so a small selection keeps its detail.
       const c = crop ?? defaultCrop(iw, ih);
-      const want = Math.round(((2 * grid) / c.s) * (Math.max(iw, ih) / Math.min(iw, ih)));
-      texture = new THREE.Texture(shrink(el, iw, ih, Math.min(512, Math.max(64, want))) as any);
-      texture.needsUpdate = true;
-      w = iw;
-      h = ih;
+      const side = c.s * Math.min(iw, ih);
+      const square = document.createElement('canvas');
+      square.width = square.height = Math.max(1, Math.min(512, Math.round(side)));
+      const ctx = square.getContext('2d')!;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(el, c.x * iw, c.y * ih, side, side, 0, 0, square.width, square.height);
+      texture = new THREE.CanvasTexture(square);
     }
     texture.minFilter = THREE.LinearFilter;
     texture.generateMipmaps = false;
     src.uMap.value = texture;
-    src.uCrop.value = isVideo ? new THREE.Vector4(0, 0, 1, 1) : cropToUv(crop ?? defaultCrop(w, h), w, h);
+    src.uCrop.value.set(0, 0, 1, 1);
   }
 
   /** Copy the cropped square of the playing video into the small canvas texture. */
@@ -108,29 +107,6 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
   }
   setMedia(placeholderCanvas(), null);
   source = 'placeholder';
-
-  /** Halve the picture step by step (each step averages 2×2 pixels) down to ≤ 512 px: smooths
-   *  printed halftone dots and keeps iPhone under its texture limit. The last step lands on `max`. */
-  function shrink(el: CanvasImageSource, w: number, h: number, max: number): CanvasImageSource {
-    const fit = fitTexSize(w, h, max);
-    let cur: CanvasImageSource = el;
-    let cw = w;
-    let ch = h;
-    while (cw > fit.w || ch > fit.h) {
-      const nw = Math.max(fit.w, Math.round(cw / 2));
-      const nh = Math.max(fit.h, Math.round(ch / 2));
-      const c = document.createElement('canvas');
-      c.width = nw;
-      c.height = nh;
-      const g = c.getContext('2d')!;
-      g.imageSmoothingQuality = 'high';
-      g.drawImage(cur, 0, 0, nw, nh);
-      cur = c;
-      cw = nw;
-      ch = nh;
-    }
-    return cur;
-  }
 
   const texSize = () => {
     const im = src.uMap.value?.image as { width?: number; height?: number } | undefined;
@@ -217,6 +193,8 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     if (isVideo) drawVideo();
     const pan = isVideo ? { dx: 0, dy: 0, zoom: 1, tilt: 0 } : imagePan(t);
     src.uPan.value.set(pan.dx, pan.dy, pan.zoom, pan.tilt);
+    tile.u.uCenter.value.set(shown.cx, shown.cy);
+    tile.u.uSide.value = shown.side;
     tile.u.uCellPx.value = shown.side / grid;
     tile.u.uCellUv.value = 1 / grid;
     tile.u.uFly.value = fly;
@@ -224,6 +202,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     tile.u.uAlpha.value = presence * (1 - rowAmt);
     tile.points.visible = tile.u.uAlpha.value > 0.001;
 
+    tile.image.visible = tile.points.visible && fly < 0.52;
     if (rowAmt > 0.005 && hands.length >= 2) {
       const a = px(palmCenter(hands[0]));
       const b = px(palmCenter(hands[1]));
@@ -236,9 +215,9 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
         r.u.uCellPx.value = side / grid;
         r.u.uColor.value.set(MEMBER_COLORS[i]);
         r.u.uAlpha.value = presence * rowAmt;
-        r.points.visible = true;
+        r.image.visible = r.points.visible = true;
       });
-    } else row.forEach((r) => (r.points.visible = false));
+    } else row.forEach((r) => (r.image.visible = r.points.visible = false));
 
     caption.setColor(colorIdx);
     if (rowAmt > 0.5 && hands.length >= 2) {
@@ -291,7 +270,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
       swarm.setGrid(n);
       tile.setGrid(n);
       row.forEach((r) => r.sync());
-      if (lastMedia && source !== 'placeholder') setMedia(...lastMedia);
+      // Media resolution stays independent of the particle budget.
     },
     state() {
       let inside = !!box;

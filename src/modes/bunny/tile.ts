@@ -28,6 +28,37 @@ export function cropToUv(c: Crop, w: number, h: number): THREE.Vector4 {
   return new THREE.Vector4(c.x, c.y, side / w, side / h);
 }
 
+// A continuous image under the dots keeps fine features visible even at the
+// lowest particle count. Use the same pan, crop and y-down coordinates as the dots.
+const PHOTO_VERT = /* glsl */ `
+  uniform vec2 uCenter;
+  uniform float uSide;
+  uniform vec4 uPan;
+  varying vec2 vPhoto;
+  void main() {
+    vec2 q = position.xy;
+    float c = cos(uPan.w), s = sin(uPan.w);
+    vPhoto = vec2(c * q.x - s * q.y, s * q.x + c * q.y) / uPan.z + uPan.xy + 0.5;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(uCenter + q * uSide, 0.0, 1.0);
+  }`;
+
+const PHOTO_FRAG = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform vec4 uCrop;
+  uniform vec3 uColor;
+  uniform float uAlpha;
+  uniform float uFly;
+  varying vec2 vPhoto;
+  void main() {
+    vec2 p = uCrop.xy + clamp(vPhoto, 0.0, 1.0) * uCrop.zw;
+    vec4 texel = texture2D(uMap, vec2(p.x, 1.0 - p.y));
+    float luma = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
+    vec3 tint = mix(uColor, vec3(1.0), 0.58 * luma);
+    vec3 rgb = mix(texel.rgb, tint * luma, 0.60);
+    float a = texel.a * uAlpha * (1.0 - smoothstep(0.0, 0.52, uFly));
+    gl_FragColor = vec4(rgb * a, a);
+  }`;
+
 const VERT = /* glsl */ `
   attribute vec2 aCell;   // cell centre in the tile, 0..1, y down
   attribute float aSeed;
@@ -68,7 +99,8 @@ const FRAG = /* glsl */ `
     float d = length(gl_PointCoord * 2.0 - 1.0);
     float core = 1.0 - smoothstep(0.72, 1.0, d);
     float glow = exp(-d * d * 3.0) * 0.35 * uFly * vTw;
-    float a = clamp(core + glow, 0.0, 1.0) * uAlpha;
+    float strength = mix(0.21, 1.0, smoothstep(0.0, 0.52, uFly));
+    float a = clamp(core + glow, 0.0, 1.0) * uAlpha * strength;
     gl_FragColor = vec4(vCol * a, a);
   }`;
 
@@ -88,6 +120,17 @@ export function createDotTile(src: HalftoneSource, grid: number) {
     uColor: { value: new THREE.Color('#ff8fd0') },
     uAlpha: { value: 1 },
   };
+  const plane = new THREE.PlaneGeometry(1, 1);
+  function photo(uniforms: typeof u) {
+    const mesh = new THREE.Mesh(plane, new THREE.ShaderMaterial({
+      uniforms, vertexShader: PHOTO_VERT, fragmentShader: PHOTO_FRAG,
+      ...PREMULT, side: THREE.DoubleSide, forceSinglePass: true,
+    }));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 19;
+    return mesh;
+  }
+
   const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, ...PREMULT });
   let geo = makeGeometry(grid);
   const points = new THREE.Points(geo, mat);
@@ -111,6 +154,7 @@ export function createDotTile(src: HalftoneSource, grid: number) {
 
   return {
     points,
+    image: photo(u),
     u,
     setGrid(g: number) {
       geo.dispose();
@@ -134,7 +178,7 @@ export function createDotTile(src: HalftoneSource, grid: number) {
       const m = new THREE.ShaderMaterial({ uniforms: cu, vertexShader: VERT, fragmentShader: FRAG, ...PREMULT });
       const p = new THREE.Points(geo, m);
       p.frustumCulled = false;
-      return { points: p, u: cu, sync: () => (p.geometry = geo) };
+      return { points: p, image: photo(cu), u: cu, sync: () => (p.geometry = geo) };
     },
   };
 }
