@@ -71,6 +71,11 @@ export function createSwarm(grid: number) {
     setGrid(n: number) {
       if (n !== g) resize(n);
     },
+    /** Next update starts every dot on the tile again (mode re-entered). */
+    reset() {
+      vel.fill(0);
+      fresh = true;
+    },
     update(dt: number, mode: SwarmMode, tile: TileBox, tips: Vec2[], ball: Vec2 | null) {
       time += dt / 1000;
       const n = g * g;
@@ -110,7 +115,10 @@ export function createSwarm(grid: number) {
           } else {
             tx = tile.cx + ((col + 0.5) / g - 0.5) * tile.side;
             ty = tile.cy + ((Math.floor(i / g) + 0.5) / g - 0.5) * tile.side;
-            w = 5 + r * 4;
+            // far away: soft, varied springs (streams flowing home); near home: one stiff spring
+            // for every dot so the grid stays crisp while the tile follows the hand
+            const near = Math.abs(tx - pos[i * 2]) + Math.abs(ty - pos[i * 2 + 1]) < tile.side * 0.08;
+            w = near ? 22 : 7 + r * 4;
           }
           const k = w * w;
           const c = 2 * w;

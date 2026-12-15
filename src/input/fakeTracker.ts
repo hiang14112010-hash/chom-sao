@@ -17,6 +17,8 @@ export type FakeScript =
   | 'noface'
   | 'throw'
   | 'bunny-reenter'
+  | 'bunny-colors'
+  | 'bunny-break'
   | 'solar-grab'
   | 'solar-throw'
   | 'demo';
@@ -74,6 +76,16 @@ function scriptHands(script: string, t: number): Hand[] {
       const s = t / 1000;
       const pose = s < 1 ? 'open' : s < 2 ? 'victory' : s < 3.2 ? 'open' : s < 4.2 ? 'ily' : 'open';
       return [poseHand({ x: 0.4, y: 0.64 }, 0.1, pose as any, 'Right')];
+    }
+    case 'bunny-colors': {
+      // 🖐 → 👍 → 🤟 → 👌 → 🤙, 0.9 s each, hand held still
+      const poses = ['open', 'thumbUp', 'ily', 'ok', 'shaka'] as const;
+      return [poseHand({ x: 0.4, y: 0.66 }, 0.11, poses[Math.min(4, Math.floor(t / 900))], 'Right', -0.05)];
+    }
+    case 'bunny-break': {
+      // still open palm, a fast sweep to the right (~0.9 screen heights/s), then still again
+      const k = Math.min(1, Math.max(0, (t - 800) / 250));
+      return [poseHand({ x: 0.25 + 0.5 * k, y: 0.66 }, 0.1, 'open', 'Right', -0.1)];
     }
     case 'solar-grab': {
       // hover over Earth, pinch it at 0.7 s, lift it toward the middle of the screen

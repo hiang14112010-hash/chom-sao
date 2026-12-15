@@ -59,15 +59,15 @@ describe('quality v2', () => {
   it('lowest level trims belt and bunny grid', () => {
     const q = createQuality();
     expect(q.config().beltRocks).toBe(700);
-    expect(q.config().bunnyGrid).toBe(96);
+    expect(q.config().bunnyGrid).toBe(72);
     feed(q, 60000, 40);
     expect(q.config().beltRocks).toBe(250);
-    expect(q.config().bunnyGrid).toBe(56);
+    expect(q.config().bunnyGrid).toBe(48);
   });
 });
 
 describe('bunny grid ladder', () => {
-  it('steps 96 → 72 → 56', () => {
-    expect(LEVELS.map((l) => l.bunnyGrid)).toEqual([96, 96, 72, 72, 56]);
+  it('steps 72 → 64 → 48', () => {
+    expect(LEVELS.map((l) => l.bunnyGrid)).toEqual([72, 72, 64, 64, 48]);
   });
 });
