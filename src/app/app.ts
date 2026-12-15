@@ -50,10 +50,11 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
 
   // the space background must be the first 3D pass, before the modes add theirs
   const backdrop = createBackdrop(stage);
+  const bunny = createBunnyMode(stage, sfx);
   const modes: Record<ModeId, ModeLayer | null> = {
     membrane: createMembraneMode(stage, sfx, { initialEffect: opts.initialEffect }),
     solar: createSolarMode(stage, sfx),
-    bunny: createBunnyMode(stage, sfx),
+    bunny,
   };
   for (const m of Object.values(modes)) if (m) stage.scene.add(m.object3d);
 
@@ -168,7 +169,7 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
       .filter(Boolean) as ParticleField[];
   function applyQuality(q: QualityLevel) {
     for (const f of fields()) f.setCount(q.particles);
-    (modes.bunny as unknown as { setGrid?(n: number): void })?.setGrid?.(q.bunnyGrid);
+    bunny.setGrid(q.bunnyGrid);
     (modes.solar as unknown as { scene?: { setBeltCount(n: number): void } })?.scene?.setBeltCount(q.beltRocks);
     const dpr = Math.min(window.devicePixelRatio || 1, q.dprCap);
     if (stage.renderer.getPixelRatio() !== dpr) {
@@ -221,6 +222,7 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
   return {
     machine,
     modes,
+    bunny,
     qualityLevel: () => qLevel,
     start() {
       requestAnimationFrame(loop);

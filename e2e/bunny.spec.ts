@@ -47,3 +47,16 @@ test('re-entering bunny mode re-forms the tile cleanly', async ({ page }) => {
   expect(s.mode).toBe('tile');
   expect(s.dotsInTile).toBe(true);
 });
+
+test('caption sits under the tile, with confetti', async ({ page }) => {
+  await shoot(page, 'fake=open&mode=bunny&at=3000');
+  const s = await st(page);
+  expect(s.caption).toBe('Celebrating 1 billion listeners');
+  expect(s.confetti).toBeGreaterThanOrEqual(60);
+  await expect(page).toHaveScreenshot('bunny-caption.png', { maxDiffPixelRatio: 0.03 });
+});
+
+test('caption can be changed (fake mode param)', async ({ page }) => {
+  await shoot(page, 'fake=open&mode=bunny&at=600&caption=Hello');
+  expect((await st(page)).caption).toBe('Hello');
+});

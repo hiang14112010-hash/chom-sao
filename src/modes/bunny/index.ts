@@ -5,7 +5,9 @@ import { dist, handSize, palmCenter } from '../../handMath';
 import type { ModeLayer, SfxLike } from '../mode';
 import { createColorPicker, MEMBER_COLORS } from './colorSign';
 import { createBreakWatch, createSwarm, type SwarmMode, type TileBox } from './swarm';
-import { defaultCrop, fitTexSize, imagePan, placeholderCanvas, type Crop } from './media';
+import { DEFAULT_CAPTION, defaultCrop, fitTexSize, imagePan, placeholderCanvas, type Crop } from './media';
+import { createCaption } from './caption';
+import { createConfetti } from './confetti';
 import { createDotTile, createHalftoneSource, cropToUv } from './tile';
 import { createSparkles } from './sparkles';
 
@@ -27,7 +29,10 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
   const tile = createDotTile(src, grid);
   const row = Array.from({ length: 5 }, () => tile.staticCopy());
   const sparkles = createSparkles();
-  group.add(...row.map((r) => r.points), tile.points, sparkles.points);
+  const caption = createCaption();
+  caption.setText(DEFAULT_CAPTION);
+  const confetti = createConfetti();
+  group.add(confetti.points, ...row.map((r) => r.points), tile.points, caption.mesh, sparkles.points);
   [tile.points, sparkles.points, ...row.map((r) => r.points)].forEach((o) => (o.renderOrder = 20));
 
   const picker = createColorPicker();
@@ -202,14 +207,27 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
       });
     } else row.forEach((r) => (r.points.visible = false));
 
+    caption.setColor(colorIdx);
+    if (rowAmt > 0.5 && hands.length >= 2) {
+      const r0 = row[2].u;
+      const wC = Math.min(W * 0.95, r0.uSide.value * 5.5);
+      caption.place(r0.uCenter.value.x, r0.uCenter.value.y + r0.uSide.value / 2 + 10, wC, presence * rowAmt);
+    } else {
+      // over the lower part of the tile, like the lettering across an album cover
+      const wC = Math.min(W * 0.98, shown.side * 1.08);
+      const cx = Math.min(W - wC / 2, Math.max(wC / 2, shown.cx));
+      caption.place(cx, shown.cy + shown.side * 0.5 - wC * 0.4, wC, presence * (1 - fly) * (1 - rowAmt));
+    }
+    confetti.update(dt, W, H, presence, dpr);
     sparkles.update(t, shown, fly > 0.5 ? swarm.pos : null, fly, presence * (1 - rowAmt * 0.6), color, dpr);
-    void H;
   }
 
   const layer: ModeLayer & {
     setMedia: typeof setMedia;
     setGrid(n: number): void;
-    state(): { color: number; mode: SwarmMode; row: boolean; tile: TileBox | null; dotsInTile: boolean };
+    setCaption(s: string): void;
+    refreshCaption(): void;
+    state(): { color: number; mode: SwarmMode; row: boolean; tile: TileBox | null; dotsInTile: boolean; caption: string; confetti: number };
   } = {
     id: 'bunny',
     object3d: group,
@@ -226,6 +244,8 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
       box = null;
     },
     setMedia,
+    setCaption: (c: string) => caption.setText(c),
+    refreshCaption: () => caption.refresh(),
     setGrid(n: number) {
       if (n === grid) return;
       grid = n;
@@ -244,7 +264,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
             break;
           }
       }
-      return { color: colorIdx, mode, row: rowOn, tile: box, dotsInTile: inside };
+      return { color: colorIdx, mode, row: rowOn, tile: box, dotsInTile: inside, caption: caption.text(), confetti: confetti.count() };
     },
   };
   return layer;

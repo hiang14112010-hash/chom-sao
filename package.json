@@ -11,6 +11,7 @@
     "e2e": "playwright test --trace off"
   },
   "dependencies": {
+    "@fontsource/anton": "^5.3.1",
     "@mediapipe/tasks-vision": "^1.4.0",
     "three": "^0.187.0"
   },

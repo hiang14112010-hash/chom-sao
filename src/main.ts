@@ -6,6 +6,7 @@ import { createApp } from './app/app';
 import { createSfx } from './audio/sfx';
 import { browserRecorderDeps, createRecorder, saveFile } from './record/recorder';
 import type { EffectId, Frame, ModeId } from './types';
+import '@fontsource/anton/400.css';
 
 const params = new URLSearchParams(location.search);
 const fake = params.get('fake');
@@ -27,6 +28,8 @@ async function boot() {
   goBtn.disabled = true;
   goBtn.textContent = 'Đang tải…';
   sfx.resume(); // audio must be unlocked inside the tap
+  // the caption font must be ready before the caption is drawn into its texture
+  await Promise.race([document.fonts.load('64px Anton'), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
   const stage = new Stage(canvas);
   let source: Source;
   if (fake) {
@@ -111,6 +114,8 @@ async function boot() {
           frame.hands.map((h) => `${h.side} ${h.label} ${h.score.toFixed(2)}`).join('\n');
     },
   });
+  const cap = fake ? params.get('caption') : null;
+  if (cap) app.bunny.setCaption(cap);
   if (fake) (window as any).__app = app;
   app.start();
 }
