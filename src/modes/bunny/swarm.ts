@@ -11,6 +11,11 @@ export function createBreakWatch() {
   let prev: { p: Vec2; t: number } | null = null;
   let calmSince: number | null = null;
   return {
+    reset() {
+      state = 'tile';
+      prev = null;
+      calmSince = null;
+    },
     update(palm: Vec2 | null, t: number): 'tile' | 'broken' {
       if (!palm) {
         prev = null;

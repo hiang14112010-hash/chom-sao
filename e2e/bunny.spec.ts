@@ -48,7 +48,7 @@ test('re-entering bunny mode re-forms the tile cleanly', async ({ page }) => {
   expect(s.dotsInTile).toBe(true);
 });
 
-test('caption sits under the tile, with confetti', async ({ page }) => {
+test('caption sits over the tile, with confetti', async ({ page }) => {
   await shoot(page, 'fake=open&mode=bunny&at=3000');
   const s = await st(page);
   expect(s.caption).toBe('Celebrating 1 billion listeners');

@@ -68,3 +68,14 @@ describe('createSwarm', () => {
     expect(sw.grid()).toBe(10);
   });
 });
+
+describe('review fixes: break watch reset', () => {
+  it('reset() returns a broken watch to tile at once', () => {
+    setAspect(390 / 844);
+    const w = createBreakWatch();
+    w.update({ x: 0.2, y: 0.6 }, 0);
+    expect(w.update({ x: 0.6, y: 0.6 }, 33)).toBe('broken');
+    w.reset();
+    expect(w.update({ x: 0.6, y: 0.6 }, 66)).toBe('tile');
+  });
+});

@@ -19,6 +19,7 @@ const META_KEY = 'chom-sao.bunny';
 const DB = 'chom-sao';
 const STORE = 'bunny';
 const MIN_S = 0.2;
+const OPEN_TIMEOUT_MS = 1500;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -72,7 +73,14 @@ export function createMediaStore(
     try {
       const open = idb.open(DB, 1);
       open.onupgradeneeded = () => open.result.createObjectStore(STORE);
-      return await req(open);
+      // some iOS versions never answer an open: give up rather than hang the start button
+      return await Promise.race([
+        req(open),
+        new Promise<null>((r) => {
+          open.onblocked = () => r(null);
+          setTimeout(() => r(null), OPEN_TIMEOUT_MS);
+        }),
+      ]);
     } catch {
       return null;
     }

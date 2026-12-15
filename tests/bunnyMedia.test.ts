@@ -76,3 +76,13 @@ describe('createMediaStore', () => {
     expect(createMediaStore(null, mem).loadMeta().caption).toBe(DEFAULT_CAPTION);
   });
 });
+
+describe('review fixes: media store', () => {
+  it('an IndexedDB open that never settles gives up instead of hanging boot', async () => {
+    const stuck = { open: () => ({}) as IDBOpenDBRequest } as unknown as IDBFactory;
+    const st = createMediaStore(stuck, memStorage());
+    const t0 = Date.now();
+    await expect(st.load()).resolves.toBeNull();
+    expect(Date.now() - t0).toBeLessThan(2500);
+  });
+});

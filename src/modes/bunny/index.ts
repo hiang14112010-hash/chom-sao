@@ -52,6 +52,9 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
   let box: TileBox | null = null;
 
   let lastMedia: [BunnyMedia, Crop | null] | null = null;
+  const vcan = document.createElement('canvas');
+  const vctx = vcan.getContext('2d')!;
+  let videoCrop: Crop | null = null;
   let source: 'placeholder' | 'image' | 'video' = 'placeholder';
   function setMedia(el: BunnyMedia, crop: Crop | null) {
     lastMedia = [el, crop];
@@ -62,12 +65,13 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     let w: number;
     let h: number;
     if (isVideo) {
-      const v = el as HTMLVideoElement;
-      texture = new THREE.VideoTexture(v);
-      w = v.videoWidth || 1;
-      h = v.videoHeight || 1;
-      if (!v.videoWidth)
-        v.addEventListener('loadedmetadata', () => (src.uCrop.value = cropToUv(crop ?? defaultCrop(v.videoWidth, v.videoHeight), v.videoWidth, v.videoHeight)), { once: true });
+      // only the cropped square, drawn small each frame: a 4K clip would otherwise be uploaded
+      // whole every frame (and alias under the dots)
+      videoCrop = crop;
+      vcan.width = vcan.height = Math.min(512, 2 * grid);
+      texture = new THREE.CanvasTexture(vcan);
+      w = 1;
+      h = 1;
     } else {
       const iw = el instanceof HTMLImageElement ? el.naturalWidth : el.width;
       const ih = el instanceof HTMLImageElement ? el.naturalHeight : el.height;
@@ -82,7 +86,17 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     texture.minFilter = THREE.LinearFilter;
     texture.generateMipmaps = false;
     src.uMap.value = texture;
-    src.uCrop.value = cropToUv(crop ?? defaultCrop(w, h), w, h);
+    src.uCrop.value = isVideo ? new THREE.Vector4(0, 0, 1, 1) : cropToUv(crop ?? defaultCrop(w, h), w, h);
+  }
+
+  /** Copy the cropped square of the playing video into the small canvas texture. */
+  function drawVideo() {
+    const v = lastMedia?.[0] as HTMLVideoElement;
+    if (!v || v.readyState < 2 || !v.videoWidth) return;
+    const c = videoCrop ?? defaultCrop(v.videoWidth, v.videoHeight);
+    const side = c.s * Math.min(v.videoWidth, v.videoHeight);
+    vctx.drawImage(v, c.x * v.videoWidth, c.y * v.videoHeight, side, side, 0, 0, vcan.width, vcan.height);
+    src.uMap.value!.needsUpdate = true;
   }
   setMedia(placeholderCanvas(), null);
   source = 'placeholder';
@@ -109,6 +123,11 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     }
     return cur;
   }
+
+  const texSize = () => {
+    const im = src.uMap.value?.image as { width?: number; height?: number } | undefined;
+    return { w: im?.width ?? 0, h: im?.height ?? 0 };
+  };
 
   const px = (v: Vec2) => ({ x: v.x * stage.width, y: v.y * stage.height });
 
@@ -186,6 +205,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     fly += ((mode === 'tile' ? 0 : 1) - fly) * Math.min(1, dt / 200);
     rowAmt += ((rowOn ? 1 : 0) - rowAmt) * Math.min(1, dt / 250);
 
+    if (isVideo) drawVideo();
     const pan = isVideo ? { dx: 0, dy: 0, zoom: 1, tilt: 0 } : imagePan(t);
     src.uPan.value.set(pan.dx, pan.dy, pan.zoom, pan.tilt);
     tile.u.uCellPx.value = shown.side / grid;
@@ -227,10 +247,11 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
 
   const layer: ModeLayer & {
     setMedia: typeof setMedia;
+    video(): HTMLVideoElement | null;
     setGrid(n: number): void;
     setCaption(s: string): void;
     refreshCaption(): void;
-    state(): { color: number; mode: SwarmMode; row: boolean; tile: TileBox | null; dotsInTile: boolean; caption: string; confetti: number; source: string };
+    state(): { color: number; mode: SwarmMode; row: boolean; tile: TileBox | null; dotsInTile: boolean; caption: string; confetti: number; source: string; fly: number; texSize: { w: number; h: number } };
   } = {
     id: 'bunny',
     object3d: group,
@@ -244,9 +265,13 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
     update,
     enter() {
       swarm.reset();
+      watch.reset();
+      fly = 0;
       box = null;
     },
     setMedia,
+    /** The video to resume when the page comes back (iPhone pauses it in the background). */
+    video: () => (isVideo ? (lastMedia?.[0] as HTMLVideoElement) : null),
     setCaption: (c: string) => caption.setText(c),
     refreshCaption: () => caption.refresh(),
     setGrid(n: number) {
@@ -255,7 +280,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
       swarm.setGrid(n);
       tile.setGrid(n);
       row.forEach((r) => r.sync());
-      if (lastMedia && !isVideo) setMedia(...lastMedia);
+      if (lastMedia && source !== 'placeholder') setMedia(...lastMedia);
     },
     state() {
       let inside = !!box;
@@ -267,7 +292,7 @@ export function createBunnyMode(stage: Stage, sfx: SfxLike) {
             break;
           }
       }
-      return { color: colorIdx, mode, row: rowOn, tile: box, dotsInTile: inside, caption: caption.text(), confetti: confetti.count(), source };
+      return { color: colorIdx, mode, row: rowOn, tile: box, dotsInTile: inside, caption: caption.text(), confetti: confetti.count(), source, fly, texSize: texSize() };
     },
   };
   return layer;

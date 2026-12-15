@@ -139,6 +139,9 @@ async function boot() {
     if (chosen.el instanceof HTMLVideoElement) ok = await chosen.el.play().then(() => true, () => false);
     if (ok) app.bunny.setMedia(chosen.el, chosen.crop);
   }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) app.bunny.video()?.play().catch(() => {});
+  });
   if (fake) (window as any).__app = app;
   app.start();
 }

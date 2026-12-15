@@ -15,7 +15,19 @@ type Media = HTMLImageElement | HTMLVideoElement;
 const dims = (m: Media) =>
   m instanceof HTMLVideoElement ? { w: m.videoWidth, h: m.videoHeight } : { w: m.naturalWidth, h: m.naturalHeight };
 
-/** Open a picture or video blob as an element; null if the browser can't read it. */
+/** Free a media element made by `open` (object URL + video buffers). */
+function release(m: Media | null) {
+  if (!m) return;
+  const url = m.src;
+  if (m instanceof HTMLVideoElement) {
+    m.pause();
+    m.removeAttribute('src');
+    m.load();
+  }
+  if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+}
+
+/** Open a picture or video blob as an element; null (and nothing kept) if the browser can't read it. */
 async function open(blob: Blob, type: string): Promise<Media | null> {
   const url = URL.createObjectURL(blob);
   if (type.startsWith('video')) {
@@ -25,23 +37,29 @@ async function open(blob: Blob, type: string): Promise<Media | null> {
     v.playsInline = true;
     v.setAttribute('playsinline', '');
     v.preload = 'auto';
+    // iPhone may stop at metadata until playback starts: metadata with a size is enough
     const ok = await new Promise<boolean>((res) => {
-      v.addEventListener('loadeddata', () => res(true), { once: true });
+      v.addEventListener('loadedmetadata', () => res(v.videoWidth > 0), { once: true });
       v.addEventListener('error', () => res(false), { once: true });
-      setTimeout(() => res(v.readyState >= 2), 5000);
+      setTimeout(() => res(v.videoWidth > 0), 5000);
       v.src = url;
       v.load();
+      v.play().catch(() => {});
     });
-    return ok && v.videoWidth ? v : null;
+    if (ok) return v;
+    release(v);
+    return null;
   }
   const img = new Image();
   img.src = url;
   try {
     await img.decode();
-    return img.naturalWidth ? img : null;
+    if (img.naturalWidth) return img;
   } catch {
-    return null;
+    /* fall through */
   }
+  URL.revokeObjectURL(url);
+  return null;
 }
 
 /**
@@ -78,6 +96,7 @@ export function initBunnyPicker(els: PickerEls, store: MediaStore) {
     }
     const { w, h } = dims(m);
     const chosen = await frame(m, defaultCrop(w, h));
+    if (media !== m) release(media);
     media = m;
     crop = chosen;
     saveMeta();
