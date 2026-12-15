@@ -3,7 +3,7 @@ import { shoot } from './helpers';
 
 for (const [at, mode] of [
   [3500, 'solar'],
-  [6900, 'galaxy'],
+  [6900, 'bunny'],
   [10400, 'membrane'],
 ] as const) {
   test(`demo script reaches ${mode} by ${at}ms`, async ({ page }) => {

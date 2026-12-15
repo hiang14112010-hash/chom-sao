@@ -16,7 +16,7 @@ export type FakeScript =
   | 'showcase'
   | 'noface'
   | 'throw'
-  | 'galaxy-reenter'
+  | 'bunny-reenter'
   | 'solar-grab'
   | 'solar-throw'
   | 'demo';
@@ -69,8 +69,8 @@ function scriptHands(script: string, t: number): Hand[] {
     case 'throw':
       if (t >= 500 && t < 540) throw new Error('fake tracker failure');
       return [poseHand({ x: 0.4, y: 0.62 }, 0.1, 'open', 'Right')];
-    case 'galaxy-reenter': {
-      // galaxy → (✌️) solar → (🤟) galaxy again, then an open palm
+    case 'bunny-reenter': {
+      // bunny → (✌️) solar → (🤟) bunny again, then an open palm
       const s = t / 1000;
       const pose = s < 1 ? 'open' : s < 2 ? 'victory' : s < 3.2 ? 'open' : s < 4.2 ? 'ily' : 'open';
       return [poseHand({ x: 0.4, y: 0.64 }, 0.1, pose as any, 'Right')];
@@ -102,7 +102,7 @@ function scriptHands(script: string, t: number): Hand[] {
       return [poseHand({ x, y: 0.55 }, 0.1, 'open', 'Right')];
     }
     case 'showcase': {
-      // tour for preview videos: membrane (two hands) → ✌️ solar (grab Earth, throw it) → 🤟 galaxy (fist, burst)
+      // tour for preview videos: membrane (two hands) → ✌️ solar (grab Earth, throw it) → 🤟 bunny
       const s = t / 1000;
       const L = (x: number, y: number, pose: any, rot = 0) => poseHand({ x, y }, 0.085, pose, 'Left', rot);
       const R = (x: number, y: number, pose: any, rot = 0) => poseHand({ x, y }, 0.085, pose, 'Right', rot);

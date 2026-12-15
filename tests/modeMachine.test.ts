@@ -13,19 +13,19 @@ describe('modeMachine', () => {
 
   it('transition finishes after 900ms', () => {
     const m = createModeMachine('membrane');
-    m.request('galaxy', 1000);
+    m.request('bunny', 1000);
     m.tick(1450);
     expect(m.state().transition!.t).toBeCloseTo(0.5, 2);
     m.tick(1900);
     expect(m.state().transition).toBeUndefined();
-    expect(m.state().mode).toBe('galaxy');
+    expect(m.state().mode).toBe('bunny');
   });
 
   it('request during transition ignored', () => {
     const m = createModeMachine('membrane');
     m.request('solar', 0);
     m.tick(300);
-    expect(m.request('galaxy', 300)).toBe(false);
+    expect(m.request('bunny', 300)).toBe(false);
     expect(m.state().mode).toBe('solar');
   });
 
@@ -51,7 +51,7 @@ describe('modeMachine', () => {
     let last = router.update({ t: 0, hands: [hand('ily')] });
     for (const f of frames(33, 400, () => [hand('ily')])) last = router.update(f);
     expect(last.progress).toBeGreaterThan(0.45);
-    expect(last.target).toBe('galaxy');
+    expect(last.target).toBe('bunny');
     expect(last.hand).toBeDefined();
   });
 

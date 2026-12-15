@@ -19,8 +19,7 @@ test('F7: one exception does not freeze the loop', async ({ page }) => {
   expect(await page.evaluate(() => (window as any).__simDone)).toBe(true);
 });
 
-test('F4: re-entering galaxy brings the spiral back', async ({ page }) => {
-  await shoot(page, 'fake=galaxy-reenter&mode=galaxy&at=5200&debug');
-  await expect(page.locator('#debug')).toContainText('galaxy');
-  expect(await page.evaluate(() => (window as any).__app.modes.galaxy.targetsOn())).toBe(true);
+test('F4: re-entering bunny mode works', async ({ page }) => {
+  await shoot(page, 'fake=bunny-reenter&mode=bunny&at=5200&debug');
+  await expect(page.locator('#debug')).toContainText('bunny');
 });

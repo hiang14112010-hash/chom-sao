@@ -61,12 +61,12 @@ function miniPlanet(map: string, ringed = false) {
 /**
  * Face icons per mode, drawn in the recorded canvas and anchored to the head:
  * membrane = iridescent visor across the eyes; solar = three mini planets circling the crown;
- * galaxy = twinkling star freckles on the cheeks, a forehead constellation and shooting stars.
+ * bunny = twinkling star freckles on the cheeks, a forehead constellation and shooting stars.
  */
 export function createFaceIcons(stage: Stage): Layer & { setMode(mode: ModeId, weights: Record<ModeId, number>): void } {
   const group = new THREE.Group();
   const track = createFaceTrack();
-  let weights: Record<ModeId, number> = { membrane: 1, solar: 0, galaxy: 0 };
+  let weights: Record<ModeId, number> = { membrane: 1, solar: 0, bunny: 0 };
   let t = 0;
 
   // ---- membrane: visor ----
@@ -112,7 +112,7 @@ export function createFaceIcons(stage: Stage): Layer & { setMode(mode: ModeId, w
   const minis = [miniPlanet('earth_day.webp'), miniPlanet('saturn.webp', true), miniPlanet('mars.webp')];
   group.add(orbit, ...minis.map((m) => m.mesh));
 
-  // ---- galaxy: freckles + forehead constellation + shooting star ----
+  // ---- bunny: freckles + forehead constellation + shooting star ----
   const r = rng(77);
   const FRECKLES = 7;
   const freckleOffsets = Array.from({ length: FRECKLES * 2 }, () => ({ x: (r() - 0.5) * 1.1, y: (r() - 0.5) * 0.7, s: 0.5 + r() * 0.9 }));
@@ -211,8 +211,8 @@ export function createFaceIcons(stage: Stage): Layer & { setMode(mode: ModeId, w
         m.mesh.visible = wS > 0.003;
       });
 
-      // galaxy freckles + constellation + shooting star
-      const wG = pv * weights.galaxy;
+      // bunny freckles + constellation + shooting star
+      const wG = pv * weights.bunny;
       starU.uTime.value = t;
       starU.uAlpha.value = wG;
       starU.uDpr.value = stage.renderer.getPixelRatio();

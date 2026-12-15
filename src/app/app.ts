@@ -9,7 +9,7 @@ import { handSize, palmCenter, setAspect } from '../handMath';
 import { createBurstDetector, createClapDetector, createTapDetector } from '../gesture/actions';
 import { createHoldSign } from '../gesture/holdSign';
 import { createMembraneMode } from '../modes/membrane';
-import { createGalaxyMode } from '../modes/galaxy';
+import { createBunnyMode } from '../modes/bunny';
 import { createSolarMode } from '../modes/solar';
 import { createBackdrop, setTextureUploader } from '../render/space';
 import { createWarp, SPACE_DIM, transitionCurves } from '../render/warp';
@@ -53,7 +53,7 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
   const modes: Record<ModeId, ModeLayer | null> = {
     membrane: createMembraneMode(stage, sfx, { initialEffect: opts.initialEffect }),
     solar: createSolarMode(stage, sfx),
-    galaxy: createGalaxyMode(stage, sfx),
+    bunny: createBunnyMode(stage, sfx),
   };
   for (const m of Object.values(modes)) if (m) stage.scene.add(m.object3d);
 
@@ -103,7 +103,7 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
 
     const tr = st.transition;
     const c = tr ? transitionCurves(tr.t, tr.from, tr.to) : null;
-    const weights: Record<ModeId, number> = { membrane: 0, solar: 0, galaxy: 0 };
+    const weights: Record<ModeId, number> = { membrane: 0, solar: 0, bunny: 0 };
     for (const id of Object.keys(modes) as ModeId[]) {
       const m = modes[id];
       if (!m) continue;
@@ -163,12 +163,12 @@ export function createApp(stage: Stage, source: FrameSource, opts: AppOptions) {
   const quality = createQuality();
   let qLevel = 0;
   const fields = () =>
-    (['solar', 'galaxy'] as const)
+    (['solar'] as const)
       .map((id) => (modes[id] as unknown as { field?: ParticleField } | null)?.field)
       .filter(Boolean) as ParticleField[];
   function applyQuality(q: QualityLevel) {
     for (const f of fields()) f.setCount(q.particles);
-    (modes.galaxy as unknown as { setCount?(n: number): void })?.setCount?.(q.galaxyParticles);
+    (modes.bunny as unknown as { setGrid?(n: number): void })?.setGrid?.(q.bunnyGrid);
     (modes.solar as unknown as { scene?: { setBeltCount(n: number): void } })?.scene?.setBeltCount(q.beltRocks);
     const dpr = Math.min(window.devicePixelRatio || 1, q.dprCap);
     if (stage.renderer.getPixelRatio() !== dpr) {

@@ -32,7 +32,7 @@ export type ModeMachine = ReturnType<typeof createModeMachine>;
 const SIGNS: [GestureLabel, ModeId][] = [
   ['Pointing_Up', 'membrane'],
   ['Victory', 'solar'],
-  ['ILoveYou', 'galaxy'],
+  ['ILoveYou', 'bunny'],
 ];
 
 /** Routes held mode signs to the machine and reports hold progress for the ring. */

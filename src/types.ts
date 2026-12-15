@@ -33,7 +33,7 @@ export interface Frame {
   fresh?: boolean;
 }
 
-export type ModeId = 'membrane' | 'solar' | 'galaxy';
+export type ModeId = 'membrane' | 'solar' | 'bunny';
 
 export type EffectId =
   | 'holo'

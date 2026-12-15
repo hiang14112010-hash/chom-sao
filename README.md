@@ -1,6 +1,6 @@
 # Chòm Sao
 
-Web hiệu ứng tay cho iPhone: tay thành chòm sao, ba chế độ **Màng · Hệ Mặt Trời · Thiên hà**, icon trên mặt, quay video ngay trong web.
+Web hiệu ứng tay cho iPhone: tay thành chòm sao, ba chế độ **Màng · Hệ Mặt Trời · Thỏ**, icon trên mặt, quay video ngay trong web.
 
 ## Dùng
 
@@ -11,7 +11,7 @@ Web hiệu ứng tay cho iPhone: tay thành chòm sao, ba chế độ **Màng ·
 |---|---|
 | ☝️ giữ 0.7 giây | Chế độ **Màng** |
 | ✌️ giữ 0.7 giây | Chế độ **Hệ Mặt Trời** |
-| 🤟 giữ 0.7 giây | Chế độ **Thiên hà** |
+| 🤟 giữ 0.7 giây | Chế độ **Thỏ** |
 | 👎 giữ 1 giây | Bắt đầu quay (3 sao trên ngón cái đếm ngược) / dừng quay |
 | Chạm 2 lần vào màn hình | Tắt / bật âm thanh hiệu ứng |
 
@@ -19,9 +19,9 @@ Web hiệu ứng tay cho iPhone: tay thành chòm sao, ba chế độ **Màng ·
 
 **Hệ Mặt Trời**: chụm ngón cái + trỏ vào một hành tinh để nhặt lên — hành tinh to ra, bám tay, hiện thông số. Vung tay rồi thả để ném: đập vào hành tinh khác thì nổ tung, lao vào Mặt Trời thì bị nuốt; 3 giây sau hành tinh mọc lại. Thả nhẹ thì nó bay về quỹ đạo.
 
-**Thiên hà**: xoè tay có thiên hà xoay trên lòng bàn tay, nghiêng theo tay. Nắm lại thành hố đen. Bung tay ra thì nổ Big Bang.
+**Thỏ**: xoè tay có thiên hà xoay trên lòng bàn tay, nghiêng theo tay. Nắm lại thành hố đen. Bung tay ra thì nổ Big Bang.
 
-**Icon trên mặt**: Màng — kính visor ánh cầu vồng; Hệ Mặt Trời — vương miện hành tinh tí hon; Thiên hà — tàn nhang là các vì sao, sao băng ngang trán.
+**Icon trên mặt**: Màng — kính visor ánh cầu vồng; Hệ Mặt Trời — vương miện hành tinh tí hon; Thỏ — tàn nhang là các vì sao, sao băng ngang trán.
 
 Quay xong bấm **Lưu video**, chọn "Lưu video" để vào app Ảnh. Video không có tiếng.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createQuality } from '../src/perf/quality';
+import { LEVELS, createQuality } from '../src/perf/quality';
 
 function feed(q: ReturnType<typeof createQuality>, ms: number, frameMs: number, t0 = 0) {
   let t = t0;
@@ -56,12 +56,18 @@ describe('quality', () => {
 });
 
 describe('quality v2', () => {
-  it('lowest level trims belt and galaxy', () => {
+  it('lowest level trims belt and bunny grid', () => {
     const q = createQuality();
     expect(q.config().beltRocks).toBe(700);
-    expect(q.config().galaxyParticles).toBe(60000);
+    expect(q.config().bunnyGrid).toBe(96);
     feed(q, 60000, 40);
     expect(q.config().beltRocks).toBe(250);
-    expect(q.config().galaxyParticles).toBe(25000);
+    expect(q.config().bunnyGrid).toBe(56);
+  });
+});
+
+describe('bunny grid ladder', () => {
+  it('steps 96 → 72 → 56', () => {
+    expect(LEVELS.map((l) => l.bunnyGrid)).toEqual([96, 96, 72, 72, 56]);
   });
 });

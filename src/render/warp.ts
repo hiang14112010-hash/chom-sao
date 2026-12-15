@@ -23,30 +23,6 @@ export interface TransitionCurves {
 export function transitionCurves(t: number, from: ModeId, to: ModeId): TransitionCurves {
   const warp = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 2);
   const spaceDim = SPACE_DIM * ((isSpace(from) ? 1 - smooth(0, 1, t) : 0) + (isSpace(to) ? smooth(0, 1, t) : 0));
-  if (from === 'solar' && to === 'galaxy') {
-    // the system shrinks to a point; that point becomes the galaxy's core
-    return {
-      warp,
-      warpDir: 1,
-      presFrom: 1 - smooth(0.4, 0.55, t),
-      presTo: smooth(0.4, 0.55, t),
-      scaleFrom: Math.max(0.02, 1 - smooth(0, 0.5, t) * 1.0),
-      scaleTo: 0.05 + 0.95 * smooth(0.5, 1, t),
-      spaceDim,
-    };
-  }
-  if (from === 'galaxy' && to === 'solar') {
-    // dive into one star of the galaxy; it opens into the Sun and its planets
-    return {
-      warp,
-      warpDir: 1,
-      presFrom: 1 - smooth(0.4, 0.55, t),
-      presTo: smooth(0.4, 0.55, t),
-      scaleFrom: 1 + smooth(0, 0.5, t) * 2.5,
-      scaleTo: 0.05 + 0.95 * smooth(0.45, 1, t),
-      spaceDim,
-    };
-  }
   return {
     warp,
     warpDir: isSpace(to) ? 1 : -1,

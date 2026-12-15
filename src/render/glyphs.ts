@@ -10,7 +10,7 @@ const clampUnit = (v: number) => Math.max(-1, Math.min(1, v));
 /**
  * The little constellation each mode is announced with, as n points in [-1,1]²:
  * membrane = hexagon of stars with spokes, solar = a sun with three orbits,
- * galaxy = two-arm logarithmic spiral.
+ * bunny = a bunny head with two tall ears.
  */
 export function glyphPoints(mode: ModeId, n: number): Float32Array {
   const r = rng(mode === 'membrane' ? 11 : mode === 'solar' ? 23 : 37);
@@ -63,17 +63,23 @@ export function glyphPoints(mode: ModeId, n: number): Float32Array {
         y = Math.sin(a) * rad * 0.38 + gauss(r) * 0.006;
       }
     } else {
-      // two-arm log spiral: θ = ln(r / a) / b, arms π apart
-      const arm = r() < 0.5 ? 0 : Math.PI;
-      const rad = 0.08 + Math.pow(r(), 0.8) * 0.88;
-      const th = Math.log(rad / 0.08) / 0.32 + arm;
-      const jitter = 0.03 + rad * 0.02;
-      x = Math.cos(th) * rad + gauss(r) * jitter * 0.5;
-      y = Math.sin(th) * rad + gauss(r) * jitter * 0.5;
-      if (r() < 0.12) {
-        // bright core
-        x = gauss(r) * 0.06;
-        y = gauss(r) * 0.06;
+      // a bunny head: round face, two tall ears, two eye dots
+      const pick = r();
+      if (pick < 0.5) {
+        const a = r() * Math.PI * 2;
+        x = Math.cos(a) * 0.42 + gauss(r) * 0.012;
+        y = 0.28 + Math.sin(a) * 0.36 + gauss(r) * 0.012;
+      } else if (pick < 0.92) {
+        const side = r() < 0.5 ? -1 : 1;
+        const a = r() * Math.PI * 2;
+        const ex = Math.cos(a) * 0.13;
+        const ey = Math.sin(a) * 0.42;
+        const tilt = side * 0.18;
+        x = side * 0.2 + ex * Math.cos(tilt) - ey * Math.sin(tilt) + gauss(r) * 0.01;
+        y = -0.45 + ex * Math.sin(tilt) + ey * Math.cos(tilt) + gauss(r) * 0.01;
+      } else {
+        x = (r() < 0.5 ? -0.16 : 0.16) + gauss(r) * 0.03;
+        y = 0.24 + gauss(r) * 0.03;
       }
     }
     out[i * 2] = clampUnit(x);

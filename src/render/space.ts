@@ -159,7 +159,7 @@ export function createStarfield(count = 2600, radius = 60) {
 }
 
 /**
- * The shared space background for Solar System and Galaxy: darkened camera, Milky Way and
+ * The shared space background for Solar System and Bunny: darkened camera, Milky Way and
  * crisp stars, drawn as the first 3D pass with a wide lens. `setAmount(a)`: a = camera darkening
  * (0 = off, 0.8 = full space).
  */
